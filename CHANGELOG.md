@@ -1,5 +1,19 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.4.11
+
+### 🔧 Raid Builds (WoW Forever)
+- All 29 raid builds are searched again on the updated simulator, the current talent trees and the new pre-raid gear. Rotation fixes: Fire casts Fireball, Combat Rogues use Shank, Dagger Rogues use Backstab and Balance follows Eclipse. A deeper search (several points at once, from more than one starting build) settled the hardest 8.
+- Back after the November talent reworks: Arms: Raid, Fury: Dual Wield (Raid), Fury: Two-Hander (Raid), Combat: Raid, Combat: Daggers (Raid), Assassination: Mutilate (Raid), Elemental: Raid and Balance: Raid.
+- New orders for Beast Mastery: Raid and Marksmanship: Raid (Improved Stings) and Protection: Vanguard (Raid) (Swift Judgement). Biggest gains in the simulator: Combat swords 30%, Mutilate 26%, Combat daggers 10%, Balance 6%.
+- Notes rewritten for the changed builds; their Tier 1 advice is gone until Tier 1 is checked.
+
+### 🔧 Hunter Builds (WoW Forever)
+- Survival: Melee Weave (Raid) is removed. It was a theorycraft build (strong only with perfect play in the simulator) and used the Survival raid weights.
+
+### 🐛 Fixed
+- The build you picked on a character saved while the game gave no realm name moves to the real realm once it's known (needs Gear Judge 3.9.4).
+
 ## 🚀 v1.4.10
 
 ### 🔧 Mage Builds (WoW Forever)

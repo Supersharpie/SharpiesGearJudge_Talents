@@ -137,6 +137,9 @@ local function InitDB()
     -- (once; closing it after this keeps it closed)
     if not db.panelOn129 then db.showPanel = true; db.panelOn129 = true end
     db.chars = db.chars or {}
+    -- a choice saved while the game gave no realm name ("<name>-Local") moves to the real key (core 3.9.4)
+    local MSC = _G.MSC
+    if MSC and MSC.MigrateLocalRealmKey then MSC.MigrateLocalRealmKey(db.chars) end
     local key, legacy = CharKey(), LegacyCharKey()
     if not db.chars[key] and legacy ~= key and db.chars[legacy] then
         -- copy the choice saved under the old first-name key (several characters may share it)

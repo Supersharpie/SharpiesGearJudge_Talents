@@ -63,13 +63,13 @@ Where a class has more than one solo build, the fastest is tagged **(Fastest)** 
 | Paladin | **Retribution to Protection (Fastest)**, Retribution, Shockadin, Protection | Retribution, Protection (tank), Holy (healer) |
 | Rogue | ***Subtlety (swords)* (Fastest)**, Combat, Subtlety, Assassination, *Combat (swords)*, *Combat (daggers)*, *Assassination (daggers)* | Combat, Assassination, Subtlety, *Combat (swords or maces)*, *Assassination (swords)*, *Subtlety (swords)* |
 | Hunter | **Marksmanship (Fastest)**, Beast Mastery, Survival, *melee versions of all three* | Beast Mastery, Marksmanship, Survival, *melee versions of all three* |
-| Mage | **Frost: AoE Leveling (Fastest)**, Frost, Arcane, Fire, *Arcane: AoE Leveling* | Arcane, Frost, Fire |
+| Mage | **Frost: AoE Leveling (Fastest)**, Frost, Arcane, Fire | Arcane, Frost, Fire |
 | Priest | **Shadow (Fastest)**, Shadow (No Shadowform) **(Experimental)**, Discipline, Holy | Shadow, Holy (healer), Discipline (healer) |
 | Warlock | **Demonology (Fastest)**, Affliction, Destruction, *Demonology (Drain Life)*, *Affliction (Drain Life)* | Affliction, Demonology, Destruction |
 | Shaman | **Enhancement (Fastest)**, Elemental, Restoration | Enhancement, Elemental, Restoration (healer), Tank (shield, to 30) |
 | Druid | **Feral Cat (Fastest)**, Balance, Restoration | Cat, Balance, Restoration (healer), Bear (tank) |
 
-Raid, farming and PvP builds that use talents removed at launch are hidden until they're re-searched, so some classes have fewer of them for now.
+Farming and level-60 PvP builds that use talents removed or reworked since launch are hidden until they're re-searched, so some classes have fewer of them for now.
 
 ### PvP Leveling (Experimental)
 
@@ -81,7 +81,7 @@ For open-world PvP while you level on a PvP realm. A duel simulation fights each
 | Paladin | Retribution, Holy, Protection |
 | Rogue | Assassination, Combat, Subtlety (all with swords) |
 | Hunter | Beast Mastery, Marksmanship, Survival (all shooting) |
-| Mage | Arcane, Fire, Frost, *Frost: AoE*, *Arcane: AoE* |
+| Mage | Arcane, Fire, Frost, *Frost: AoE* |
 | Priest | Shadow, Discipline, Holy |
 | Warlock | Affliction, Demonology, Destruction |
 | Shaman | Enhancement, Elemental |
@@ -91,15 +91,15 @@ For open-world PvP while you level on a PvP realm. A duel simulation fights each
 
 | Class | Max Level (Raid) | Farming |
 |---|---|---|
-| Warrior | Protection (tank) | |
+| Warrior | Arms, Fury (dual wield), Fury (two-hander), Protection (tank) | |
 | Paladin | Retribution, Holy (healer), four Protection tanks: Vanguard, Bulwark, Bastion, Arbiter | Protection: AoE Farming |
-| Rogue | *(being re-searched)* | |
-| Hunter | Beast Mastery, Marksmanship, Survival, Survival: Melee Weave **(Theorycraft)** | |
+| Rogue | Combat (swords), Combat (daggers), Assassination (Mutilate) | |
+| Hunter | Beast Mastery, Marksmanship, Survival | |
 | Mage | Frost, Fire, Arcane | Frost: AoE Farming |
 | Priest | Shadow, Holy (healer), Discipline (healer) | Shadow: Multi-DoT Farming |
 | Warlock | Demonology (Demonic Pact), Affliction, Destruction | Demonology: AoE Farming |
-| Shaman | Enhancement, Restoration (healer) | Tank: AoE Farming |
-| Druid | Cat, Balance (Moonkin), Restoration (healer), Bear (tank) | Balance: Hurricane Farming |
+| Shaman | Enhancement, Elemental, Restoration (healer) | Tank: AoE Farming |
+| Druid | Cat, Balance, Restoration (healer), Bear (tank) | |
 
 Raid builds were searched in the simulator on pre-raid best-in-slot gear and are **(Experimental)** until tried at 60. **(Theorycraft)** marks a build that is strong only with perfect play in the simulator.
 
