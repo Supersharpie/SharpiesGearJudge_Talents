@@ -71,7 +71,7 @@ Where a class has more than one solo build, the fastest is tagged **(Fastest)** 
 | Shaman | **Enhancement (Fastest)**, Elemental, Restoration | Enhancement, Elemental, Restoration (healer), Tank (shield, to 30) |
 | Druid | **Feral Cat (Fastest)**, Balance, Restoration | Cat, Balance, Restoration (healer), Bear (tank) |
 
-Farming and level-60 PvP builds that use talents removed or reworked since launch are hidden until they're re-searched, so some classes have fewer of them for now.
+Level-60 PvP builds that use talents removed or reworked since launch are hidden until they're re-searched, so some classes have fewer of them for now. The farming builds were searched again in 3.9.5 / 1.4.12.
 
 ### PvP Leveling (Experimental)
 
@@ -100,8 +100,8 @@ For open-world PvP while you level on a PvP realm. A duel simulation fights each
 | Mage | Frost, Fire, Arcane | Frost: AoE Farming |
 | Priest | Shadow, Holy (healer), Discipline (healer) | Shadow: Multi-DoT Farming |
 | Warlock | Demonology (Demonic Pact), Affliction, Destruction | Demonology: AoE Farming |
-| Shaman | Enhancement, Elemental, Restoration (healer) | Tank: AoE Farming |
-| Druid | Cat, Balance, Restoration (healer), Bear (tank) | |
+| Shaman | Enhancement, Elemental, Restoration (healer) | |
+| Druid | Cat, Balance, Restoration (healer), Bear (tank) | Balance: Hurricane Farming |
 
 Raid builds were searched in the simulator on pre-raid best-in-slot gear and are **(Experimental)** until tried at 60. **(Theorycraft)** marks a build that is strong only with perfect play in the simulator.
 

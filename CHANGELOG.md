@@ -1,5 +1,14 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.4.12
+
+### 🔧 Farm Builds (WoW Forever)
+- The five farming builds are searched again on the new farm model, with new leveling orders. Frost: AoE Farming takes Fingers of Frost and Arcane cost talents; Protection: AoE Farming starts in Protection; Shadow: Multi-DoT Farming takes more Spirit Tap.
+- Balance: Hurricane Farming is back in the build list: the November 26 hotfix renamed Improved Wrath and Improved Moonfire, removed Moonfury and cut Improved Starfire to 2 ranks, which made the build invalid; those points are replaced.
+
+### 🔧 Shaman Builds (WoW Forever)
+- Tank: AoE Farming is removed with its farming profile. Tank: Dungeon Leveling now leads to Enhancement: Raid at 60 (it led to the farming profile).
+
 ## 🚀 v1.4.11
 
 ### 🔧 Raid Builds (WoW Forever)
