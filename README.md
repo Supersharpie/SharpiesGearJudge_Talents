@@ -14,21 +14,23 @@ Pick a build once and the plugin walks you from level 10 to 60. It tells you whi
 
 ## 🗺️ WoW Forever Build Progress
 
-We're re-measuring every leveling build and its stat weights on **real leveling gear** (quest rewards and dungeon gear, picked from the current items) in place of an older gear estimate. One class at a time; each part ships as soon as it's done.
+Every build and its stat weights have been re-measured on **real gear** picked from the current items, in place of an older gear estimate: leveling builds on quest rewards and dungeon gear, raid builds from a fresh level 60 (the best leveling gear) to pre-raid best in slot.
 
 | Class | Solo leveling | Dungeon leveling | PvP leveling | Raid (60) |
 |---|---|---|---|---|
-| Warrior | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ⏸️ Waiting |
-| Rogue | ✅ Done (3.4.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ⏸️ Waiting |
-| Hunter | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ⏸️ Waiting |
-| Paladin | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ⏸️ Waiting |
-| Mage | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ⏸️ Waiting |
-| Warlock | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ⏸️ Waiting |
-| Priest | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ⏸️ Waiting |
-| Shaman | ✅ Done (3.4.3) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ⏸️ Waiting |
-| Druid | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ⏸️ Waiting |
+| Warrior | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
+| Rogue | ✅ Done (3.4.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
+| Hunter | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
+| Paladin | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
+| Mage | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
+| Warlock | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
+| Priest | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
+| Shaman | ✅ Done (3.4.3) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
+| Druid | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
 
-✅ done on real leveling gear · 🔄 in progress · ⏳ planned · ⏸️ waiting for level-60 gear and raid data. Builds not done yet still work: they use the earlier gear estimate.
+✅ done on real gear (raid: up to pre-raid gear, **Experimental** until tried at 60) · 🔄 in progress · ⏳ planned. Raid gear past pre-raid comes once the raids open.
+
+**Level-60 pre-raid pass (done, 3.9.4):** all 29 raid builds searched again on the current talents and the new pre-raid gear (the 8 that were hidden are back), and every raid spec's weights measured on its build; at 60 they slide with your gear from a fresh 60 to pre-raid best in slot.
 
 **PvP leveling pass (done, 3.9.1):** every class's PvP leveling build was searched again, judged on total leveling time: questing plus the world fights you run into, against opponents in the same leveling gear.
 
