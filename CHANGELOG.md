@@ -1,5 +1,19 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.4.13
+
+### 🔧 Leveling Builds (WoW Forever)
+- Searched again after the December 1 hotfix (more health from Stamina, stronger food and drinks, harder-hitting outdoor mobs). New talent orders for 20 builds, each faster in both quest-reward and best gear:
+  - Druid: Balance: Solo Leveling.
+  - Hunter: Beast Mastery, Survival and Marksmanship: Melee Solo.
+  - Paladin: Protection, Shockadin and Retribution to Protection (its Protection half).
+  - Priest: Shadow, Discipline and Holy: Solo Leveling, Shadow and Holy: PvP Leveling, and Discipline: Dungeon Leveling.
+  - Rogue: Assassination: Solo Leveling, Assassination: Dagger Solo (about 6% faster, Mutilate from 40) and Subtlety: Sword Solo.
+  - Shaman: Elemental and Restoration: Solo Leveling (both take Restoration's mana talents late).
+  - Warlock: Affliction: Solo Leveling. Warrior: Fury: Two-Hander Solo.
+- The "% slower than the fastest" figures on the solo builds are measured again.
+- Paladin: Retribution: Solo Leveling is now the fastest Paladin solo build in dungeon gear too. Retribution to Protection is about 5% slower (was 3%) and no longer about 1% faster in dungeon gear.
+
 ## 🚀 v1.4.12
 
 ### 🔧 Farm Builds (WoW Forever)
