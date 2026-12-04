@@ -1,5 +1,26 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.4.14
+
+### 🔧 Dungeon Builds (WoW Forever)
+- Searched again after the December 1 hotfix. New talent orders for 23 dungeon builds, each faster in both quest-reward and best gear:
+  - Warrior: Arms (about 1.6% faster, Cruelty earlier at 36-40) and Protection (Shield Slam at 40, was 45).
+  - Rogue: Combat daggers (about 1.5% faster), Combat swords (about 2% faster, Assassination instead of Subtlety from 41) and Assassination swords.
+  - Hunter: Beast Mastery, Marksmanship and their melee versions, and Survival melee.
+  - Mage: Frost, Arcane and Fire. Warlock: Affliction and Destruction (Conflagrate at 36, was 45).
+  - Paladin: Retribution and Protection. Shaman: Elemental, Enhancement and Restoration.
+  - Druid: Balance, Bear and Restoration (Wild Growth stays at 60).
+
+### 🔧 PvP Leveling Builds (WoW Forever)
+- Searched again after the December 1 hotfix. New talent orders for 9 PvP leveling builds, each faster in both quest-reward and best gear:
+  - Hunter: Beast Mastery. Mage: Fire and Frost (Winter's Chill and Improved Cone of Cold from 51 instead of Arcane).
+  - Warlock: Destruction (Shadowburn at 20 and Conflagrate at 25, were 37 and 44).
+  - Paladin: Holy (Holy Shock at 43, was 47) and Protection. Shaman: Enhancement (all of Maelstrom Weapon and Rage of the Farseer).
+  - Druid: Feral and Restoration.
+
+### 🔧 Hunter (WoW Forever)
+- Solo and dungeon builds searched again on leveling gear without caster items (Spell Power doesn't help Hunters). Two get slightly faster talent orders: Beast Mastery: Solo Leveling (Pathfinding before Unleashed Fury, Improved Stings and Efficiency earlier) and Marksmanship: Melee Dungeon (Barrage at 57). The rest stay as they are.
+
 ## 🚀 v1.4.13
 
 ### 🔧 Leveling Builds (WoW Forever)

@@ -18,17 +18,19 @@ Every build and its stat weights have been re-measured on **real gear** picked f
 
 | Class | Solo leveling | Dungeon leveling | PvP leveling | Raid (60) |
 |---|---|---|---|---|
-| Warrior | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
-| Rogue | ✅ Done (3.4.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
-| Hunter | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
-| Paladin | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
-| Mage | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
-| Warlock | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
-| Priest | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
-| Shaman | ✅ Done (3.4.3) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
-| Druid | ✅ Done (3.8.1) | ✅ Done (3.4.4) | ✅ Done (3.9.1) | ✅ Pre-raid (3.9.4) |
+| Warrior | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
+| Rogue | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
+| Hunter | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
+| Paladin | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
+| Mage | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
+| Warlock | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
+| Priest | ✅ Done (3.9.9) | ✅ Done (3.9.9) | ✅ Done (3.9.9) | ✅ Pre-raid (3.9.4) |
+| Shaman | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
+| Druid | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
 
 ✅ done on real gear (raid: up to pre-raid gear, **Experimental** until tried at 60) · 🔄 in progress · ⏳ planned. Raid gear past pre-raid comes once the raids open.
+
+**December 1 hotfix pass (done, 3.9.9 and 3.10.0):** every leveling build searched again and every leveling weight measured again with the hotfix (Stamina at 15 health a point, stronger food and drinks, harder mobs): solo in 3.9.9, dungeon and PvP in 3.10.0.
 
 **Level-60 pre-raid pass (done, 3.9.4):** all 29 raid builds searched again on the current talents and the new pre-raid gear (the 8 that were hidden are back), and every raid spec's weights measured on its build; at 60 they slide with your gear from a fresh 60 to pre-raid best in slot.
 
@@ -53,7 +55,7 @@ Every build and its stat weights have been re-measured on **real gear** picked f
 
 ## Builds
 
-Every talent tree has a **Solo Leveling** and a **Dungeon Leveling** build, searched on Blizzard's launch notes. Each one starts in its own tree at level 10, so you never pay for a respec while leveling. Where switching trees is faster, a build says so and the guide tells you when (Paladin: Retribution to Protection at 40, free on your second talent spec). Leveling builds are ranked by how fast they get you to 60 in Gear Judge's leveling models, checked against beta combat logs where there are any.
+Every talent tree has a **Solo Leveling** and a **Dungeon Leveling** build, searched on Blizzard's launch notes. Each one starts in its own tree at level 10, so you never pay for a respec while leveling. One build switches trees on the way, Paladin's Retribution to Protection at 40 (free on your second talent spec), and the guide tells you when. Leveling builds are ranked by how fast they get you to 60 in Gear Judge's leveling models, checked against beta combat logs where there are any.
 
 Where a class has more than one solo build, the fastest is tagged **(Fastest)** and the others say how much slower they level. **(Experimental)** builds are what our model rates best, but nobody has tried them in game yet. Some trees also have slower builds for another weapon or play style (in *italics* below), for players who prefer them.
 
@@ -62,7 +64,7 @@ Where a class has more than one solo build, the fastest is tagged **(Fastest)** 
 | Class | Solo Leveling | Dungeon Leveling |
 |---|---|---|
 | Warrior | **Protection (Fastest)**, Arms, Fury, *Fury (two-hander)* | Arms, Fury, Protection (tank) |
-| Paladin | **Retribution to Protection (Fastest)**, Retribution, Shockadin, Protection | Retribution, Protection (tank), Holy (healer) |
+| Paladin | **Retribution (Fastest)**, Shockadin, Retribution to Protection, Protection | Retribution, Protection (tank), Holy (healer) |
 | Rogue | ***Subtlety (swords)* (Fastest)**, Combat, Subtlety, Assassination, *Combat (swords)*, *Combat (daggers)*, *Assassination (daggers)* | Combat, Assassination, Subtlety, *Combat (swords or maces)*, *Assassination (swords)*, *Subtlety (swords)* |
 | Hunter | **Marksmanship (Fastest)**, Beast Mastery, Survival, *melee versions of all three* | Beast Mastery, Marksmanship, Survival, *melee versions of all three* |
 | Mage | **Frost: AoE Leveling (Fastest)**, Frost, Arcane, Fire | Arcane, Frost, Fire |
