@@ -1,5 +1,22 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.4.15
+
+### 🔧 Hunter (WoW Forever)
+- Searched again after the December 4 hotfix. New talent orders, each faster in both quest-reward and best gear:
+  - Survival: Solo Leveling takes Predator's Edge at 42-45 and Savage Strikes in place of Deflection.
+  - Marksmanship: Melee Solo (Summon Hawk at 43, was 41) and Marksmanship: Melee Dungeon (Rapid Killing earlier).
+  - Beast Mastery: Dungeon Leveling (Efficiency at 37-41, before Careful Aim).
+  - Marksmanship and Survival: Dungeon Leveling no longer take Lone Wolf (15% after the hotfix): keep your pet out. Marksmanship takes two more Mortal Shots points instead.
+- Survival: Raid takes three points of Improved Stings and a point of Deadly Aspects in place of a point of Efficiency and three of Mortal Shots (about 0.5% more damage). Beast Mastery and Marksmanship: Raid stay as they are.
+- Dungeon summaries: Volley on a pack whenever it is ready (30 s cooldown since the hotfix). The "% slower" in the melee and solo summaries is measured again: in melee for dungeons, Beast Mastery is about 23% slower than shooting (the fastest melee Hunter in groups), Marksmanship 50% and Survival 32%.
+- PvP leveling builds searched again on leveling gear without caster items. Beast Mastery: PvP Leveling takes Intimidation at 30 and Bestial Discipline at 31-32 (slightly faster). Marksmanship and Survival stay as they are.
+
+### 🔧 Farming Builds (WoW Forever)
+- Paladin Protection: AoE Farming searched again after the December 1 hotfix: Precision and a fifth point of Divine Intellect in place of two Toughness points (slightly faster).
+- Mage Frost: AoE Farming searched again: Arctic Reach and Arcane Resilience in place of Winter's Chill, Wand Specialization and a point of Improved Channeling (about 1% faster), with Fingers of Frost as the last points. Its summary now says Intellect and Mp5 matter most.
+- The Priest, Warlock and Druid farming builds stay as they are.
+
 ## 🚀 v1.4.14
 
 ### 🔧 Dungeon Builds (WoW Forever)
