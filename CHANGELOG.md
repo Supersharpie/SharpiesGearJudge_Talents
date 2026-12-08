@@ -1,5 +1,18 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.4.16
+
+### 🔧 December 7 Class Tuning (WoW Forever)
+- Druid, Paladin, Priest, Rogue and Shaman builds searched again after the December 7 tuning. New talent orders for 19 builds, each faster in both quest-reward and best gear:
+  - Rogue solo: Combat (Setup in place of Lightning Reflexes), Combat Sword, Combat Dagger (Cold Blood, Lethality and Remorseless Attacks in place of Setup), Assassination (one more point of Vile Poisons), Assassination Dagger and Subtlety Sword.
+  - Rogue dungeon: Combat, Combat Sword or Mace, Assassination (about 2% faster), Assassination Sword and Subtlety (about 3% faster, a third point of Aggression).
+  - Rogue: Combat: PvP Leveling takes Cold Blood and Lethality.
+  - Shaman: Enhancement and Elemental solo, dungeon and PvP leveling. Elemental: Solo Leveling (about 3% faster, Elemental Devastation in place of Reverberation) is now the fastest Shaman solo build; Enhancement is about 7% slower.
+  - Paladin: Protection: Dungeon Leveling takes Precision in place of Divine Intellect.
+- The "% slower" in the solo summaries is measured again for Rogue, Priest, Paladin and Shaman.
+- Druid and Priest builds, and the other Paladin builds, stay as they are.
+- Four level 60 PvP builds are back after the talent tree changes: Rogue Hemorrhage and Cold Blood Daggers, Elemental Shaman and Arms Warrior.
+
 ## 🚀 v1.4.15
 
 ### 🔧 Hunter (WoW Forever)

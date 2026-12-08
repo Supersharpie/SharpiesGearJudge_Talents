@@ -19,16 +19,20 @@ Every build and its stat weights have been re-measured on **real gear** picked f
 | Class | Solo leveling | Dungeon leveling | PvP leveling | Raid (60) |
 |---|---|---|---|---|
 | Warrior | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
-| Rogue | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
-| Hunter | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
-| Paladin | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
+| Rogue | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
+| Hunter | ✅ Done (3.10.1) | ✅ Done (3.10.1) | ✅ Done (3.10.1) | ✅ Pre-raid (3.10.1) |
+| Paladin | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
 | Mage | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
 | Warlock | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
-| Priest | ✅ Done (3.9.9) | ✅ Done (3.9.9) | ✅ Done (3.9.9) | ✅ Pre-raid (3.9.4) |
-| Shaman | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
-| Druid | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
+| Priest | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
+| Shaman | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
+| Druid | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
 
 ✅ done on real gear (raid: up to pre-raid gear, **Experimental** until tried at 60) · 🔄 in progress · ⏳ planned. Raid gear past pre-raid comes once the raids open.
+
+**December 7 class tuning pass (done, 3.11.1):** Druid, Paladin, Priest, Rogue and Shaman builds searched again and their solo, dungeon, PvP and raid weights measured again with the tuning; 19 builds got faster talent orders.
+
+**December 4 Hunter hotfix pass (done, 3.10.1):** every Hunter build searched again and every Hunter weight measured again with the hotfix.
 
 **December 1 hotfix pass (done, 3.9.9 and 3.10.0):** every leveling build searched again and every leveling weight measured again with the hotfix (Stamina at 15 health a point, stronger food and drinks, harder mobs): solo in 3.9.9, dungeon and PvP in 3.10.0.
 
