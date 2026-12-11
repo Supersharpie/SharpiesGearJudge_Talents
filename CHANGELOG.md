@@ -1,5 +1,19 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.4.17
+
+### 🔧 Hunter and Warlock (WoW Forever)
+- Searched again after the December 8-10 hotfix (pet auto attacks deal 17% less). New talent orders, each faster in both quest-reward and best gear:
+  - Marksmanship: Solo Leveling takes Barrage in place of Improved Arcane Shot and two Improved Tracking points.
+  - Marksmanship: PvP Leveling takes Barrage and a point of Ranged Weapon Specialization in place of Improved Arcane Shot and three Improved Tracking points.
+  - Marksmanship: Melee Solo: a slightly different order.
+  - Affliction: Solo Leveling takes Demonic Embrace and a fourth Improved Corruption point in place of Unholy Power (the pet hits less) and a Molten Skin point.
+  - Demonology: Solo Leveling takes a third Fel Vitality point in place of a Demonic Embrace point.
+- Every other Hunter and Warlock build stays as it is.
+
+### 🐛 Fixes
+- The build list now says what its tags measure: "Fastest to 60" and "% slower to 60" are the whole climb from 10 to 60, and the kills/h (or DPS, duel score) after them is "now", at your level only. Hover a build for the details. A build can be ahead at your level and still be slower to 60.
+
 ## 🚀 v1.4.16
 
 ### 🔧 December 7 Class Tuning (WoW Forever)

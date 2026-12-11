@@ -1311,7 +1311,7 @@ local function MetricText(b)
     local v = m.v[i]
     if not v then return nil end
     if m.kind ~= "heal" and m.kind ~= "duel" then v = math.floor(v + 0.5) end
-    return string.format(L[METRIC_FMT[m.kind]], v)
+    return string.format(L[METRIC_FMT[m.kind]], v), lvl
 end
 
 -- Small coloured tags under a build's name: Solo / Dungeon / PvP, Fastest, Experimental, Theorycraft, % slower, model number.
@@ -1320,13 +1320,32 @@ local function BuildTags(b)
     if b.stage == "leveling" and b.mode then
         table.insert(tags, (MODE_COLOR[b.mode] or "|cffc29bff") .. L[LABEL[b.mode]] .. "|r")
     end
-    if b.fastest then table.insert(tags, "|cff55ff55" .. L["Fastest"] .. "|r") end
+    -- 2026-12-10 (Discord): Fastest / % slower are the whole 10-60 climb, the number is at your level only; say so
+    if b.fastest then table.insert(tags, "|cff55ff55" .. L["Fastest to 60"] .. "|r") end
     if b.experimental then table.insert(tags, "|cffff8000" .. L["Experimental"] .. "|r") end
     if b.theorycraft then table.insert(tags, "|cffc29bff" .. L["Theorycraft"] .. "|r") end
-    if b.slower then table.insert(tags, "|cff999999" .. string.format(L["%d%% slower"], b.slower) .. "|r") end
+    if b.slower then table.insert(tags, "|cff999999" .. string.format(L["%d%% slower to 60"], b.slower) .. "|r") end
     local m = MetricText(b)
-    if m then table.insert(tags, "|cffd8d8d8" .. m .. "|r") end
+    if m then table.insert(tags, "|cffd8d8d8" .. string.format(L["%s now"], m) .. "|r") end
     return table.concat(tags, "  ")
+end
+
+-- Hover on a build row: what the tags measure.
+local function BuildRowTip(row)
+    local b = row.build
+    if not b then return end
+    local m, lvl = MetricText(b)
+    if not (b.fastest or b.slower or m) then return end
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:SetText(BuildName(b))
+    if b.fastest then GameTooltip:AddLine(L["Fastest to 60: the least total time from 10 to 60 of this class's solo builds."], 1, 1, 1, true) end
+    if b.slower then GameTooltip:AddLine(string.format(L["%d%% slower to 60: more total time from 10 to 60 than the fastest solo build."], b.slower), 1, 1, 1, true) end
+    if m then GameTooltip:AddLine(string.format(L["%s now: this build at your level (%d) only. Builds trade places as you level, so the fastest build is not always ahead at every level."], m, lvl), 1, 1, 1, true) end
+    GameTooltip:Show()
+end
+local function HookBuildRowTip(row)
+    row:HookScript("OnEnter", BuildRowTip)
+    row:HookScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
 -- A stage's builds for a list: role headers (Tank, Healer, DPS), then per role Solo, Dungeon, PvP, the fastest
@@ -1644,10 +1663,11 @@ PanelPicker = function(show)
                 row.Active:SetPoint("BOTTOMRIGHT", -6, 5)
                 row.Tags:SetPoint("RIGHT", row.Active, "LEFT", -4, 0)
                 row:SetScript("OnClick", function(self) T.SetBuild(self.id, ViewGroup()); panel.picking = false; RefreshPanel() end)
+                HookBuildRowTip(row)
                 P.rows[nr] = row
             end
             local b = e.build
-            row.id = b.id
+            row.id = b.id; row.build = b
             row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -y); row:SetWidth(w)
             row.Name:SetText(BuildName(b))
             row.Tags:SetText(BuildTags(b))
@@ -1795,10 +1815,11 @@ local function BuildPage(parent)
                     row.Active:SetPoint("BOTTOMRIGHT", -6, 5)
                     row.Tags:SetPoint("RIGHT", row.Active, "LEFT", -4, 0)
                     row:SetScript("OnClick", function(self) selectedId = self.id; UpdatePage() end)
+                    HookBuildRowTip(row)
                     page.listRows[nr] = row
                 end
                 local b = e.build
-                row.id = b.id
+                row.id = b.id; row.build = b
                 row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -y); row:SetWidth(w)
                 row.Name:SetText(BuildName(b))
                 row.Tags:SetText(BuildTags(b))

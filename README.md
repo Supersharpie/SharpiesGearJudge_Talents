@@ -20,10 +20,10 @@ Every build and its stat weights have been re-measured on **real gear** picked f
 |---|---|---|---|---|
 | Warrior | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
 | Rogue | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
-| Hunter | ✅ Done (3.10.1) | ✅ Done (3.10.1) | ✅ Done (3.10.1) | ✅ Pre-raid (3.10.1) |
+| Hunter | ✅ Done (3.11.4) | ✅ Done (3.11.4) | ✅ Done (3.11.4) | ✅ Pre-raid (3.11.4) |
 | Paladin | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
 | Mage | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
-| Warlock | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
+| Warlock | ✅ Done (3.11.4) | ✅ Done (3.11.4) | ✅ Done (3.11.4) | ✅ Pre-raid (3.11.4) |
 | Priest | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
 | Shaman | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
 | Druid | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
