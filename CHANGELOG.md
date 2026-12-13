@@ -1,5 +1,14 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.5.0
+
+### ✨ New
+- The Gear Judge minimap button's tooltip shows your talent points to spend and your build's next talent (needs core 3.12.0).
+- A **Talent Builds** card on the Gear Judge Home page, with your build's tree icon and a progress bar: your build, how far along you are, the next talent and points to spend, or a nudge to pick a build (needs core 3.12.0).
+
+### 🐛 Fixes
+- Talent Builds page: a long build description no longer pushes Progress and Clear Build over the settings. It now scrolls.
+
 ## 🚀 v1.4.17
 
 ### 🔧 Hunter and Warlock (WoW Forever)

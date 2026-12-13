@@ -1415,6 +1415,7 @@ local function UpdatePageIn()
         page.split:Hide()
         page.info:SetText(L["No builds here for your class yet."])
         page.progress:Hide()
+        page.FitInfo()
         page.SetOrder({})
         page.use:Hide(); page.activeTag:Hide(); page.clear:SetEnabled(active ~= nil)
         return
@@ -1502,6 +1503,7 @@ local function UpdatePageIn()
     else
         P:Hide()
     end
+    page.FitInfo()
 
     -- Use this build, or the Active mark when it already is.
     page.use:SetShown(not isActive); page.activeTag:SetShown(isActive and true or false)
@@ -1869,15 +1871,36 @@ local function BuildPage(parent)
     page.split.label:SetPoint("TOPLEFT", page.split, "BOTTOMLEFT", 0, -4)
     page.split:SetScript("OnSizeChanged", function() if page:IsShown() then UpdatePage() end end)
 
-    page.info = C:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    page.info:SetPoint("TOPLEFT", page.split, "BOTTOMLEFT", 0, -26)
-    page.info:SetPoint("RIGHT", C, "RIGHT", -16, 0)
+    -- The details scroll when they are longer than the room above the settings.
+    local INFO_W = 830 - PAGE_LEFT_W - PAGE_RIGHT_W - 32
+    local infoScroll = CreateFrame("ScrollFrame", nil, C, "UIPanelScrollFrameTemplate")
+    infoScroll:SetPoint("TOPLEFT", page.split, "BOTTOMLEFT", 0, -26)
+    local infoChild = CreateFrame("Frame", nil, infoScroll)
+    infoChild:SetSize(INFO_W, 10); infoScroll:SetScrollChild(infoChild)
+    page.info = infoChild:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    page.info:SetPoint("TOPLEFT")
+    function page.FitInfo()
+        -- 96 above the details, the buttons (38) and settings (146) below; the progress box when it shows
+        local room = (C:GetHeight() or 0) - 96 - 38 - 146
+        if room < 100 then room = 360 end -- not laid out yet
+        if page.progress:IsShown() then room = room - page.progress:GetHeight() - 12 end
+        page.info:SetWidth(INFO_W)
+        local long = page.info:GetStringHeight() > room
+        local w = long and INFO_W - 22 or INFO_W
+        page.info:SetWidth(w); infoChild:SetWidth(w)
+        local h = math.max(1, page.info:GetStringHeight())
+        infoChild:SetHeight(h)
+        infoScroll:SetSize(w, math.min(h, room))
+        if infoScroll.ScrollBar then infoScroll.ScrollBar:SetShown(long) end
+        if not long or page.infoFor ~= selectedId then infoScroll:SetVerticalScroll(0) end
+        page.infoFor = selectedId
+    end
     page.info:SetJustifyH("LEFT"); page.info:SetSpacing(3)
     if th then page.info:SetTextColor(unpack(th.Text)) end
 
     -- Progress box
     local P = CreateFrame("Frame", nil, C, "BackdropTemplate")
-    P:SetPoint("TOPLEFT", page.info, "BOTTOMLEFT", 0, -12)
+    P:SetPoint("TOPLEFT", infoScroll, "BOTTOMLEFT", 0, -12)
     P:SetPoint("RIGHT", C, "RIGHT", -16, 0)
     P:SetHeight(60)
     P:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
@@ -1907,7 +1930,7 @@ local function BuildPage(parent)
     btnRow:SetSize(260, 24)
     local function PlaceButtons()
         btnRow:ClearAllPoints()
-        btnRow:SetPoint("TOPLEFT", P:IsShown() and P or page.info, "BOTTOMLEFT", 0, -14)
+        btnRow:SetPoint("TOPLEFT", P:IsShown() and P or infoScroll, "BOTTOMLEFT", 0, -14)
     end
     P:SetScript("OnShow", PlaceButtons); P:SetScript("OnHide", PlaceButtons); PlaceButtons()
 
@@ -2034,10 +2057,88 @@ local function BuildPage(parent)
     GetMSC().UpdateTalentsView = UpdatePage
 end
 
+-- 1.5.0: the Gear Judge minimap button's tooltip (core 3.12.0): points to spend and, with a build picked,
+-- the next talent. Says nothing when every point is spent.
+local function LauncherLines(tooltip)
+    local group = ActiveGroup()
+    InGroup(group, function()
+        local tree = ReadTree(group)
+        if not tree then return end
+        local spent = 0
+        for _, info in pairs(tree) do spent = spent + info.rank end
+        local unspent = GetUnspent(spent)
+        if unspent <= 0 then return end
+        tooltip:AddDoubleLine(L["Talent Builds"], string.format(unspent == 1 and L["%d point to spend"] or L["%d points to spend"], unspent),
+            1, 1, 1, 0.3, 1, 0.3)
+        local b = GetActiveBuild(group)
+        if not b then return end
+        local view, respecDue = T.ActiveView(b, tree)
+        if respecDue then return end
+        local st = T.Evaluate(view, tree)
+        local nxt = st.upcoming[1]
+        if nxt then
+            tooltip:AddLine(string.format(L["Next: %s at level %d"], "|cff00ff00" .. TalentLabel(nxt, tree) .. "|r", view.levelOf(nxt.index)), 0.8, 0.8, 0.8)
+        end
+    end)
+end
+
+-- 1.5.0: the Gear Judge Home page's card (core 3.12.0): your build, how far along you are and the next talent,
+-- or a nudge to pick a build.
+local function HomeCard(card)
+    local group = ActiveGroup()
+    if (UnitLevel("player") or 0) < FIRST_POINT_LEVEL then return false end
+    local function Open() local MSC = GetMSC(); if MSC and MSC.OpenMainWindow then MSC.OpenMainWindow("ViewTalents") end end
+    return InGroup(group, function()
+        local tree = ReadTree(group)
+        if not tree then return false end
+        local b = GetActiveBuild(group)
+        if not b then
+            card:Text(L["Pick a talent build with |cffffffff/sgjt|r to get next-talent reminders and highlights."])
+            card:Button(L["Talent Builds"], Open)
+            return true
+        end
+        local view, respecDue = T.ActiveView(b, tree)
+        local st = T.Evaluate(view, tree)
+        -- 1.5.0 with core 3.12.0: the build's main tree icon by the title and progress as a bar
+        if card.Icon then
+            local _, main = TreeSplit(b)
+            local t = Trees()[main]
+            if t and t.icon then card:Icon(t.icon) end
+        end
+        if card.Bar then
+            card:Bar(BuildName(b), st.onTrack, #view.points, string.format(L["%d / %d"], st.onTrack, #view.points))
+        else
+            card:Line(BuildName(b), string.format(L["%d / %d"], st.onTrack, #view.points))
+        end
+        if respecDue then
+            card:Text(string.format(L["|cff00ff00Time to respec:|r reset your talents at a trainer, then follow %s."], L[b.respec.name]))
+        elseif st.complete and b.respec and view == b then
+            card:Text(string.format(L["|cff00ff00Done until %d.|r Then respec to %s."], b.respec.level, L[b.respec.name]))
+        elseif st.complete then
+            card:Text(L["|cff00ff00Build complete.|r"])
+        else
+            local nxt = st.upcoming[1]
+            if nxt then
+                card:Text(string.format(L["Next: %s at level %d"], "|cff00ff00" .. TalentLabel(nxt, tree) .. "|r", view.levelOf(nxt.index)))
+            end
+            if st.unspent > 0 then
+                card:Text(string.format(st.unspent == 1 and L["%d point to spend"] or L["%d points to spend"], st.unspent), { 0.3, 1, 0.3 })
+            end
+        end
+        if #st.off > 0 and not respecDue then card:Text(string.format(L["|cffff6060Off-build: %s|r"], FormatOff(st.off))) end
+        card:Button(L["Talent Builds"], Open)
+        return true
+    end)
+end
+
 local function RegisterPage()
     local MSC = GetMSC()
     if MSC and MSC.RegisterPluginTab then
         MSC.RegisterPluginTab(L["Talent Builds"], "Interface\\Icons\\Ability_Marksmanship", BuildPage, "ViewTalents", "UpdateTalentsView")
+    end
+    if MSC and MSC.AddLauncherTooltipLines then MSC.AddLauncherTooltipLines(LauncherLines) end
+    if MSC and MSC.AddHomeBlock then
+        MSC.AddHomeBlock({ key = "talents", title = L["Talent Builds"], color = "Purple", order = 30, update = HomeCard })
     end
 end
 
