@@ -1,5 +1,20 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.5.1
+
+### 🔧 Warlock (WoW Forever)
+- Searched again after the December 11 hotfix (Drain Life, Health Funnel and Healthstones). New talent orders, each faster in both quest-reward and best gear:
+  - Affliction: Solo Leveling takes two Unholy Power points in place of two Demonic Embrace points.
+  - Demonology: Solo Leveling takes a fifth Suppression point and a fourth Demonic Embrace point in place of a Fel Vitality point and a Pandemic point.
+  - Destruction: PvP Leveling has a new order, about 1% faster to 60. It no longer takes Improved Sayaad.
+- Every other Warlock build stays as it is. Destruction: Solo Leveling keeps its order, because the faster one drops Ruin.
+
+### 🔧 Build list (WoW Forever)
+- "Fastest to 60", "% slower to 60" and kills/h are measured again for Hunter, Mage and Warlock after the December 11 hotfix, and the duel numbers of the Priest PvP Leveling builds after its Power Word: Shield change.
+
+### 🐛 Fixes
+- Build descriptions corrected: Beast Mastery: Solo Leveling now gives its real tree split (25 / 22 / 4), PvP: Cold Blood Daggers its real split and talents, and PvP: Elemental no longer names Lava Burst or Improved Ghost Wolf, which aren't in the game.
+
 ## 🚀 v1.5.0
 
 ### ✨ New
