@@ -1,5 +1,24 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.5.2
+
+### 🔧 December 15 class update (WoW Forever)
+- Searched again after the December 15 class changes. New talent orders, each faster in both quest-reward and best gear:
+  - Warrior: Arms: Solo Leveling and Arms: PvP Leveling take Mortal Strike at 40 and move Impale, Improved Slam and Cruelty. Arms: Dungeon Leveling takes Mortal Strike at 44 (was 59). Fury: Solo Leveling and Fury: PvP Leveling take Spearing Strike in place of Improved Execute. Fury: Two-Hander Solo takes Reckless Swings in place of a second Improved Berserker Rage point.
+  - Paladin: Holy: Dungeon Leveling gets Holy Shock at 30 (was 38) and Infusion of Light, Holy Conduit and Boundless Light earlier, with Deflection at 60.
+  - Priest: Discipline: Solo Leveling takes Improved Power Word: Shield and Soul Warding about 20 levels earlier and Power in Light at 60. Discipline: Dungeon Leveling takes Soul Warding at 27 (was 52) and Penance at 30.
+  - Shaman: Restoration: Dungeon Leveling takes Improved Healing Wave at 18-19 and no longer takes Improved Reincarnation.
+- Level 60:
+  - Holy: Raid takes Benediction, Conviction and Light's Vigil in place of Divine Strength (about 8% more healing).
+  - PvP: Arms (Mortal Strike) takes Weaponmaster, Improved Slam and Enrage in place of Improved Heroic Strike, Booming Voice and Iron Will.
+  - PvP: Shockadin takes Improved Righteous Fury and Stoicism in place of Toughness and Shield Specialization.
+- The Protection Warrior builds, PvP: Discipline, PvP: Restoration and Protection: Raid keep their orders.
+
+### 🔧 Build list (WoW Forever)
+- "Fastest to 60" and "% slower to 60" are measured again for Warrior and Priest. Arms: Solo Leveling is now the fastest Warrior solo build; Protection: Solo Leveling is about 8% slower.
+- Kills/h, duel and healing numbers are measured again for Warrior, Paladin, Priest and Shaman.
+- Build descriptions rewritten for the new orders and the December 15 changes, in every language. Retribution: Dungeon Leveling, Shadow: Dungeon Leveling, Restoration: Dungeon Leveling and PvP: Arms also give their real tree splits now.
+
 ## 🚀 v1.5.1
 
 ### 🔧 Warlock (WoW Forever)
