@@ -1,5 +1,24 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.5.3
+
+### 🔧 Builds (WoW Forever)
+- Mage: new AoE Leveling build, about 4% faster to 60 in our model. Improved Frost Nova at 15-16 and Improved Blizzard at 20-22. Pull 3-4 mobs of level 17 or lower with Frost Nova, Flamestrike and Arcane Explosion from 16, then Blizzard packs from 22 (25 in quest gear): about 3 mobs, 4 from 25, 5 from 33 and 6 from 40, one fewer in quest gear. It now takes Ice Lance, Fingers of Frost and all of Ice Shards.
+- Hunter: Marksmanship: Solo Leveling takes Ranged Weapon Specialization at 35-39, all of Improved Tracking and Sniper Shot, with fewer pet talents (no Ferocity or Spirit Bond). About 1% faster to 60.
+- Rogue: Subtlety: Solo Leveling gets Premeditation at 20 and Hemorrhage at 30, all of Aggression and Composure, and drops Riposte. About 0.5% faster to 60.
+- Druid: Balance: PvP Leveling keeps its talents but takes Moonkin Form at 40 (was 53), with the Restoration points after it. About 1% faster to 60.
+- Rogue: Assassination: PvP Leveling keeps its talents but takes Aggression and Flawless Execution earlier, with Blade Flurry at 59. About 1% faster to 60.
+- Hunter: Marksmanship: PvP Leveling takes the same talents as the new solo build: Ranged Weapon Specialization at 36-40, all of Improved Tracking and Sniper Shot, with fewer pet talents (no Ferocity or Spirit Bond). About 1% faster to 60.
+- Hunter: Beast Mastery: Solo Leveling keeps its talents but takes Careful Aim earlier, all of it by 46 (was 55). About 0.3% faster to 60.
+- Rogue: Subtlety: Sword Dungeon keeps its talents but takes Hemorrhage at 31 (was 38) and Combat after it. About 2.5% better overall: slower at 15-25, much faster at 26-37.
+- Discipline: PvP Leveling now takes Improved Mana Burn: Mana Burn on healers from 24 and Dispel Magic on big shields, now that both are in the duel model. The build is a little faster.
+
+### 🔧 Build list (WoW Forever)
+- The solo, dungeon and duel numbers are measured again on updated leveling gear. Duels now count Mana Burn (Priest) and Recklessness (Warrior).
+- "% slower to 60" is measured again for the Mage solo builds on corrected Mage health and AoE pulls (Frost 52%, Arcane 60%, Fire 71%), the Warlock solo builds (Affliction 8%, Demonology Drain Life 13%, Destruction 20%), the Hunter solo builds (Beast Mastery 4%, Survival 8%, and in melee Survival 10%, Beast Mastery 14%, Marksmanship 19%), Rogue Combat with daggers (14%) and the Paladin solo builds (Shockadin 5%, Retribution to Protection 8%, Protection 15%).
+- The Raid (60) column now reads Tier 1: raid weights go from a fresh level 60 through pre-raid to Tier 1 (Gear Judge 3.14.0).
+- Build descriptions corrected: the gap to shooting in the three Hunter melee dungeon builds (Beast Mastery 27%, Marksmanship 44%, Survival 29%), talent levels in Feral: PvP Leveling and PvP: Hemorrhage, and Combat: Daggers (Raid) in Tier 1 gear.
+
 ## 🚀 v1.5.2
 
 ### 🔧 December 15 class update (WoW Forever)

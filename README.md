@@ -14,31 +14,25 @@ Pick a build once and the plugin walks you from level 10 to 60. It tells you whi
 
 ## 🗺️ WoW Forever Build Progress
 
-Every build and its stat weights have been re-measured on **real gear** picked from the current items, in place of an older gear estimate: leveling builds on quest rewards and dungeon gear, raid builds from a fresh level 60 (the best leveling gear) to pre-raid best in slot.
+Every build and its stat weights have been re-measured on **real gear** picked from the current items, in place of an older gear estimate: leveling builds on quest rewards and dungeon gear, raid builds from a fresh level 60 (the best leveling gear) through pre-raid best in slot (vendor gear included) to Tier 1.
 
 | Class | Solo leveling | Dungeon leveling | PvP leveling | Raid (60) |
 |---|---|---|---|---|
-| Warrior | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
-| Rogue | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
-| Hunter | ✅ Done (3.11.4) | ✅ Done (3.11.4) | ✅ Done (3.11.4) | ✅ Pre-raid (3.11.4) |
-| Paladin | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
-| Mage | ✅ Done (3.9.9) | ✅ Done (3.10.0) | ✅ Done (3.10.0) | ✅ Pre-raid (3.9.4) |
-| Warlock | ✅ Done (3.11.4) | ✅ Done (3.11.4) | ✅ Done (3.11.4) | ✅ Pre-raid (3.11.4) |
-| Priest | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
-| Shaman | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
-| Druid | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Done (3.11.1) | ✅ Pre-raid (3.11.1) |
+| Warrior | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Tier 1 (3.14.0) |
+| Rogue | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Tier 1 (3.14.0) |
+| Hunter | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Tier 1 (3.14.0) |
+| Paladin | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Tier 1 (3.14.0) |
+| Mage | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Tier 1 (3.14.0) |
+| Warlock | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Tier 1 (3.14.0) |
+| Priest | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Tier 1 (3.14.0) |
+| Shaman | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Tier 1 (3.14.0) |
+| Druid | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Done (3.14.0) | ✅ Tier 1 (3.14.0) |
 
-✅ done on real gear (raid: up to pre-raid gear, **Experimental** until tried at 60) · 🔄 in progress · ⏳ planned. Raid gear past pre-raid comes once the raids open.
+✅ done on real gear (raid: a fresh 60 through pre-raid to Tier 1, **Experimental** until tried in the raids) · 🔄 in progress · ⏳ planned. Tier 1 = Onyxia, Hyjal Summit and Barrow Deeps.
 
-**December 7 class tuning pass (done, 3.11.1):** Druid, Paladin, Priest, Rogue and Shaman builds searched again and their solo, dungeon, PvP and raid weights measured again with the tuning; 19 builds got faster talent orders.
+**December 19 leveling pass (done, 3.14.0):** every leveling build checked again and every leveling weight measured again on updated leveling gear; 9 builds got better talent orders.
 
-**December 4 Hunter hotfix pass (done, 3.10.1):** every Hunter build searched again and every Hunter weight measured again with the hotfix.
-
-**December 1 hotfix pass (done, 3.9.9 and 3.10.0):** every leveling build searched again and every leveling weight measured again with the hotfix (Stamina at 15 health a point, stronger food and drinks, harder mobs): solo in 3.9.9, dungeon and PvP in 3.10.0.
-
-**Level-60 pre-raid pass (done, 3.9.4):** all 29 raid builds searched again on the current talents and the new pre-raid gear (the 8 that were hidden are back), and every raid spec's weights measured on its build; at 60 they slide with your gear from a fresh 60 to pre-raid best in slot.
-
-**PvP leveling pass (done, 3.9.1):** every class's PvP leveling build was searched again, judged on total leveling time: questing plus the world fights you run into, against opponents in the same leveling gear.
+**Level-60 raid pass (done, 3.14.0):** every raid spec's weights measured again on a fresh 60, pre-raid and Tier 1 gear, and they move between the three as your gear improves.
 
 ## Features
 
@@ -60,7 +54,7 @@ Every build and its stat weights have been re-measured on **real gear** picked f
 
 ## Builds
 
-Every talent tree has a **Solo Leveling** and a **Dungeon Leveling** build, searched on Blizzard's launch notes. Each one starts in its own tree at level 10, so you never pay for a respec while leveling. One build switches trees on the way, Paladin's Retribution to Protection at 40 (free on your second talent spec), and the guide tells you when. Leveling builds are ranked by how fast they get you to 60 in Gear Judge's leveling models, checked against beta combat logs where there are any.
+Every talent tree has a **Solo Leveling** and a **Dungeon Leveling** build, searched on the game's current talents and spells. Each one starts in its own tree at level 10, so you never pay for a respec while leveling. One build switches trees on the way, Paladin's Retribution to Protection at 40 (free on your second talent spec), and the guide tells you when. Leveling builds are ranked by how fast they get you to 60 in Gear Judge's leveling models, checked against real combat logs where there are any.
 
 Where a class has more than one solo build, the fastest is tagged **(Fastest)** and the others say how much slower they level. **(Experimental)** builds are what our model rates best, but nobody has tried them in game yet. Some trees also have slower builds for another weapon or play style (in *italics* below), for players who prefer them.
 
@@ -68,21 +62,19 @@ Where a class has more than one solo build, the fastest is tagged **(Fastest)** 
 
 | Class | Solo Leveling | Dungeon Leveling |
 |---|---|---|
-| Warrior | **Protection (Fastest)**, Arms, Fury, *Fury (two-hander)* | Arms, Fury, Protection (tank) |
+| Warrior | **Arms (Fastest)**, Protection, Fury, *Fury (two-hander)* | Arms, Fury, Protection (tank) |
 | Paladin | **Retribution (Fastest)**, Shockadin, Retribution to Protection, Protection | Retribution, Protection (tank), Holy (healer) |
 | Rogue | ***Subtlety (swords)* (Fastest)**, Combat, Subtlety, Assassination, *Combat (swords)*, *Combat (daggers)*, *Assassination (daggers)* | Combat, Assassination, Subtlety, *Combat (swords or maces)*, *Assassination (swords)*, *Subtlety (swords)* |
 | Hunter | **Marksmanship (Fastest)**, Beast Mastery, Survival, *melee versions of all three* | Beast Mastery, Marksmanship, Survival, *melee versions of all three* |
 | Mage | **Frost: AoE Leveling (Fastest)**, Frost, Arcane, Fire | Arcane, Frost, Fire |
 | Priest | **Shadow (Fastest)**, Shadow (No Shadowform) **(Experimental)**, Discipline, Holy | Shadow, Holy (healer), Discipline (healer) |
 | Warlock | **Demonology (Fastest)**, Affliction, Destruction, *Demonology (Drain Life)*, *Affliction (Drain Life)* | Affliction, Demonology, Destruction |
-| Shaman | **Enhancement (Fastest)**, Elemental, Restoration | Enhancement, Elemental, Restoration (healer), Tank (shield, to 30) |
+| Shaman | **Elemental (Fastest)**, Enhancement, Restoration | Enhancement, Elemental, Restoration (healer), Tank (shield, to 30) |
 | Druid | **Feral Cat (Fastest)**, Balance, Restoration | Cat, Balance, Restoration (healer), Bear (tank) |
-
-Level-60 PvP builds that use talents removed or reworked since launch are hidden until they're re-searched, so some classes have fewer of them for now. The farming builds were searched again in 3.9.5 / 1.4.12.
 
 ### PvP Leveling (Experimental)
 
-For open-world PvP while you level on a PvP realm. A duel simulation fights each build against all nine classes at every level from 10 to 59, with each class's real tools: heals that cost cast time and mana, stuns, fears, roots and silences with their real durations, cooldowns and diminishing returns from the game client, kiting, gap closers, spell pushback and pets. The opponents are tuned to real level-30 duel results (the wowforeverranked.com ladder and The Forever Open qualifier), and the model picks the winner of 63 of 72 real class matchups. Choosing one also switches Gear Judge to its PvP weights at every level. They're model-only, so they're all tagged **(Experimental)**; [see how each one does level by level](https://sharpiesgearjudge.web.app).
+For open-world PvP while you level on a PvP realm. A duel simulation fights each build against all nine classes at every level from 10 to 59, with each class's real tools: heals that cost cast time and mana, stuns, fears, roots and silences with their real durations, cooldowns and diminishing returns from the game client, kiting, gap closers, spell pushback and pets. The opponents are tuned to real level-30 duel results (the wowforeverranked.com ladder and The Forever Open qualifier). Choosing one also switches Gear Judge to its PvP weights at every level. They're model-only, so they're all tagged **(Experimental)**; [see how each one does level by level](https://sharpiesgearjudge.web.app).
 
 | Class | PvP Leveling |
 |---|---|
@@ -110,7 +102,7 @@ For open-world PvP while you level on a PvP realm. A duel simulation fights each
 | Shaman | Enhancement, Elemental, Restoration (healer) | |
 | Druid | Cat, Balance, Restoration (healer), Bear (tank) | Balance: Hurricane Farming |
 
-Raid builds were searched in the simulator on pre-raid best-in-slot gear and are **(Experimental)** until tried at 60. **(Theorycraft)** marks a build that is strong only with perfect play in the simulator.
+Raid builds were searched in the simulator on pre-raid best-in-slot gear and are **(Experimental)** until tried at 60.
 
 The four **Paladin** raid tanks:
 - **Vanguard (Raid):** the recommended raid tank: the most threat and the least damage taken in the simulator.
@@ -124,14 +116,14 @@ For battlegrounds and world PvP at 60 (the **PvP** tab; the leveling ones above 
 
 | Class | PvP builds |
 |---|---|
-| Warrior | *(being re-searched)* |
+| Warrior | Arms (Mortal Strike) |
 | Paladin | Retribution, Reck-Bomb (Reckoning stores up to 4 extra attacks for one big hit), Shockadin (Holy Shock) |
-| Rogue | *(being re-searched)* |
+| Rogue | Hemorrhage (swords or maces), Cold Blood (daggers) |
 | Hunter | Marksmanship Utility (Scatter Shot, traps, Deterrence) |
 | Mage | Frost (Shatter, Ice Lance, Ice Block) |
 | Priest | Shadow, Discipline Healer |
 | Warlock | Soul Link, Nightfall / Conflagrate |
-| Shaman | Restoration Healer |
+| Shaman | Elemental, Restoration Healer |
 | Druid | Feral (Cat), Restoration Healer |
 
 ---
