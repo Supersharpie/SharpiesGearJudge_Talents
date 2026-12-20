@@ -2,7 +2,7 @@
 ## Title: |cff00ccffSharpie's Gear Judge|r |cff00ff00[Talents]|r (Forever Edition)
 ## Notes: Talent build guide: next-talent reminders, talent window highlights, and Gear Judge weights that follow your build.
 ## Author: Supersharpie
-## Version: 1.5.3-Forever
+## Version: 1.6.0-Forever
 ## Dependencies: SharpiesGearJudge
 ## SavedVariables: SGJ_TalentsDB
 
@@ -15,4 +15,6 @@ Locales\ruRU.lua
 Locales\koKR.lua
 Locales\zhTW.lua
 Talents.lua
+Window.lua
 Builds.lua
+FlexData.lua

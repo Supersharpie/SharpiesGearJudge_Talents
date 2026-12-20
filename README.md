@@ -40,6 +40,9 @@ Every build and its stat weights have been re-measured on **real gear** picked f
 - **Talent window highlight.** The next talent glows gold in the talent window. Every talent your build still puts points into shows a number on its icon: the step of its next point in the build (1 is your first point, 51 your last). Hover a numbered talent to see every step the build puts into it, with the level of each. A panel beside the window shows your progress, the next five talents with the level each is planned for, and any points spent outside the build.
 - **Panel beside the talent window.** Shows your build's progress and next talents. **Change Build** opens the same tabs and build list as the Builds page: Solo, Dungeon and PvP tags, how much slower each build levels, and your active build marked.
 - **Learn Next.** A button in the panel picks your build's next talents in order, one for each unspent point. They are only staged: click **Apply Changes** in the talent window to keep them, or **Undo**.
+- **Closest build.** Already have talents and don't want to respec? The build lists mark the builds closest to your points: solo, dungeon and PvP while leveling; raid, farming and PvP at 60. Hover any build to see how many of your points fit it and which of its talents you'd miss without a respec. If your build is off track and another fits clearly better, the panel names it.
+- **Flexible points.** Hover a talent your build doesn't take to see which points you can give up for it, cheapest first, with about what each costs your build in our model. Hover one it does take to see what a point in it is worth. The panel lists the points you have that cost your build 2% or less. Solo, dungeon, healer and tank leveling builds only; talents our model has no number for, often utility, say "not measured".
+- **Gear Judge's talent window (optional).** All three trees side by side, with your build's panel next to them. Click a talent to learn it, right-click to take it back, then **Apply Changes** or **Undo**. **Flex Points** marks in green the points you have that cost your build 2% or less. It's off by default: turn it on with **Use Gear Judge's talent window** on the Talent Builds page or **Try our window** on the panel, and your talent key opens it. **Usual window** takes you back.
 - **DaylightUI.** The highlight and panel also work in DaylightUI's own talent window.
 - **Minimap button and Home page.** The Gear Judge minimap button's tooltip shows your talent points to spend and the next talent, and the Home page has a card with your build's progress.
 - **Talent Builds page.** A page in the Gear Judge window with three columns:
@@ -133,8 +136,10 @@ For battlegrounds and world PvP at 60 (the **PvP** tab; the leveling ones above 
 | Command | What it does |
 |---|---|
 | `/sgjt` | Show the build panel |
+| `/sgjt window` | Open or close Gear Judge's talent window |
 | `/sgjt list` | List your class's builds, grouped the same way |
 | `/sgjt set <name>` | Choose a build, e.g. `/sgjt set solo` or `/sgjt set bulwark` |
+| `/sgjt closest` | Show the builds closest to the talents you already have |
 | `/sgjt next` | Show the next talent to take |
 | `/sgjt clear` | Stop following a build |
 | `/sgjt link on/off` | Turn whether Gear Judge's weights follow the build on or off |

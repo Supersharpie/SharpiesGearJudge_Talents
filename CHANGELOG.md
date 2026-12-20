@@ -1,5 +1,17 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.6.0
+
+### ✨ New (WoW Forever)
+- **Gear Judge's own talent window (off by default):** all three trees side by side, with your build's panel next to them. Click a talent to learn it and right-click to take it back, then **Apply Changes** or **Undo**. Turn it on with **Use Gear Judge's talent window** on the Talent Builds page or **Try our window** on the panel, and your talent key opens it. **Usual window** takes you back. Also: `/sgjt window`.
+- **Flex Points:** a button in that window that marks in green the points you have that cost your build 2% or less, with what each costs: the easiest to move if you want a utility talent instead.
+- **New panel beside the talent window:** talent icons, a progress bar, clear sections and the build's notes a sentence at a time, with its talents highlighted. Suggested builds are cards: click one to use it.
+- Progress now counts every point of the build you have, in any order, and the next talents show the level you'll really get them.
+- **Closest build:** already have talents and don't want to respec? The closest solo, dungeon and PvP builds to your points are marked **Closest** in the build lists and named in the panel when you have no build (raid, farming and PvP builds at 60). Hover any build to see how many of your points fit it and what you'd miss without a respec. Also: `/sgjt closest`.
+- **Flexible points:** want a talent your build doesn't take? Hover it in the talent window to see which points you can give up for it, cheapest first, and about what each costs your build. Only swaps the talent tree allows are listed.
+- Hover a talent your build does take to see about what one point in it is worth. The panel beside the window lists points you have that cost the build 2% or less.
+- Works for the solo, dungeon, healer and tank leveling builds. Talents our model has no number for at your level (often utility, such as Bestial Swiftness) say "not measured".
+
 ## 🚀 v1.5.3
 
 ### 🔧 Builds (WoW Forever)

@@ -133,6 +133,7 @@ local function InitDB()
     if db.linkGear == nil then db.linkGear = true end
     if db.remind == nil then db.remind = true end
     if db.showPanel == nil then db.showPanel = true end
+    if db.ownWindow == nil then db.ownWindow = false end
     -- 1.2.9: the panel is on by default again for everyone, also where it was closed with its X before
     -- (once; closing it after this keeps it closed)
     if not db.panelOn129 then db.showPanel = true; db.panelOn129 = true end
@@ -299,8 +300,9 @@ end
 
 -- DaylightUI's window shows points picked but not yet applied as spent, so the glow,
 -- the badges and the panel count them too while it's open.
+local function OwnWindow() return T.Window and T.Window.Shown() and T.Window or nil end  -- our own talent window (Window.lua), when open
 local function WithStaged(rank, node)
-    if DaylightPage() then
+    if OwnWindow() or DaylightPage() then
         local bought = node and tonumber(node.ranksPurchased)
         if bought and bought > (rank or 0) then return bought end
     end
@@ -315,17 +317,17 @@ local function ReadTree(group)
     if not idName then BuildNameMaps() end
     local configID = GetTraitConfig(group)
     local tree, byName = {}, {}
-    local function Info(rank, tab, node)
-        return { rank = rank or 0, max = node and tonumber(node.maxRanks) or nil, nodeID = node and node.ID or nil, tab = tab }
+    local function Info(rank, tab, node, sid)
+        return { rank = rank or 0, max = node and tonumber(node.maxRanks) or nil, nodeID = node and node.ID or nil, tab = tab, sid = sid }
     end
     local ok, found = pcall(MSC.ForEachTraitTalent, function(name, rank, tab, node)
         rank = WithStaged(rank, node)
         local sid = NodeSpellID(configID, node)
         local eng = sid and idName[sid]
         if eng then
-            tree[eng] = Info(rank, tab, node)
+            tree[eng] = Info(rank, tab, node, sid)
         else
-            table.insert(byName, { name = name, rank = rank, tab = tab, node = node })
+            table.insert(byName, { name = name, rank = rank, tab = tab, node = node, sid = sid })
         end
     end, group)
     if not ok or not found then return nil end
@@ -336,7 +338,7 @@ local function ReadTree(group)
         local key = (eng and not tree[eng]) and eng or n.name
         local old = tree[key]
         if old then old.rank = old.rank + (n.rank or 0)  -- same name twice: keep the points counted
-        else tree[key] = Info(n.rank, n.tab, n.node) end
+        else tree[key] = Info(n.rank, n.tab, n.node, n.sid) end
     end
     cachedTree[group] = tree
     return tree
@@ -474,20 +476,267 @@ function T.LearnNext(group)
 end
 
 
--- The build whose opening the current talents follow furthest (for a first suggestion).
-function T.SuggestBuild(tree)
-    local best, bestTrack = nil, 0
-    for _, b in ipairs(ClassBuilds()) do
-        local st = T.Evaluate(b, tree)
-        if #st.off == 0 and st.onTrack > bestTrack then best, bestTrack = b, st.onTrack end
+-- CLOSEST BUILD (1.6.0): for a character that already has talents and wants no respec.
+-- T.Fit: how the player's points fit a build, or nil (no points, or the build needs a respec from here).
+--   spent, fits: points spent, and how many of them the whole build also takes
+--   missed: { { name, n } ... } the build's points that are out of reach without a respec: filling the rest in the
+--   build's order runs out of points there
+--   score: points outside the build count 1, points it only takes later count half; lower is closer
+local MAX_POINTS = 51
+function T.Fit(b, tree)
+    local view, respecDue = T.ActiveView(b, tree)
+    if not tree or respecDue or (b.respec and view == b) then return nil end
+    local spent = 0
+    for _, info in pairs(tree) do spent = spent + info.rank end
+    if spent == 0 then return nil end
+    local f = { build = b, spent = spent, fits = 0, missed = {} }
+    local left, now, planned, missedAt = math.max(0, MAX_POINTS - spent), 0, {}, {}
+    for i, name in ipairs(view.points) do
+        planned[name] = (planned[name] or 0) + 1
+        if (tree[name] and tree[name].rank or 0) >= planned[name] then
+            f.fits = f.fits + 1
+            if i <= spent then now = now + 1 end
+        elseif left > 0 then
+            left = left - 1
+        else
+            local m = missedAt[name]
+            if not m then m = { name = name, n = 0 }; missedAt[name] = m; table.insert(f.missed, m) end
+            m.n = m.n + 1
+        end
     end
-    return best
+    f.score = (spent - f.fits) + (f.fits - now) / 2
+    return f
+end
+
+-- How many of a build's points are in place, in any order.
+function T.Placed(view, tree)
+    local planned, n = {}, 0
+    for _, name in ipairs(view.points) do
+        planned[name] = (planned[name] or 0) + 1
+        if (tree[name] and tree[name].rank or 0) >= planned[name] then n = n + 1 end
+    end
+    return n
+end
+
+-- The closest build of each kind: solo, dungeon and PvP leveling builds below 60; raid, farming and PvP builds at 60.
+-- Only builds that keep at least half the points. Equal fits: a tree's main build before its variants, then the faster one.
+function T.ClosestBuilds(tree)
+    local at60 = (UnitLevel("player") or 0) >= 60
+    local best = {}
+    local function Before(a, b)
+        if a.score ~= b.score then return a.score < b.score end
+        local x, y = a.build, b.build
+        if (x.variant or false) ~= (y.variant or false) then return not x.variant end
+        if (x.fastest or false) ~= (y.fastest or false) then return x.fastest end
+        return (x.slower or 0) < (y.slower or 0)
+    end
+    for _, b in ipairs(ClassBuilds()) do
+        if not b.theorycraft and (b.stage == "leveling") ~= at60 then
+            local key, f = b.mode or b.stage, tree and T.Fit(b, tree)
+            if f and f.fits * 2 >= f.spent and (not best[key] or Before(f, best[key])) then best[key] = f end
+        end
+    end
+    local list = {}
+    for _, key in ipairs(at60 and { "raid", "farming", "pvp" } or { "solo", "dungeon", "pvp" }) do
+        if best[key] then table.insert(list, best[key]) end
+    end
+    return list
+end
+
+local function MissedText(f)
+    local names = {}
+    for _, m in ipairs(f.missed) do table.insert(names, L[m.name] .. " " .. m.n) end
+    return table.concat(names, ", ")
+end
+
+-- Build lists: each build's fit and the mark on the closest ones.
+local function ClosestIds()
+    local tree, ids = ReadTree(), {}
+    for _, f in ipairs(tree and T.ClosestBuilds(tree) or {}) do ids[f.build.id] = true end
+    return ids, tree
+end
+local function RowMark(isActive, isClosest)
+    return isActive and ("|cff55ff55" .. L["Active"] .. "|r") or isClosest and ("|cff00ccff" .. L["Closest"] .. "|r") or ""
 end
 
 local function TalentLabel(entry, tree)
     local max = entry.max or (tree and tree[entry.name] and tree[entry.name].max)
     if max then return string.format("%s (%d/%d)", L[entry.name], entry.rank, max) end
     return string.format(L["%s (rank %d)"], L[entry.name], entry.rank)
+end
+
+-- =========================================================================
+-- 3b. FLEXIBLE POINTS (FlexData.lua: what one point of each talent is worth, from our leveling models)
+-- =========================================================================
+local FLEX_SHOWN = 3
+local FLEX_MAX = 2      -- the panel calls a point flexible up to this % lost
+local flexByID = {}  -- class -> spellID -> English name
+
+-- The build's points at the player's level: { ranks, costs, total, class } or nil when there are no numbers
+-- (PvP and level-60 builds, the part after a respec, a level our model doesn't cover).
+-- costs[name] = % lost without one point; false = not measured (at this level or at all).
+-- from[name] = the level its numbers start at, when that is still to come.
+local function FlexFrom(c, lvl)
+    for i = 2, #c do
+        if c[i] then local start = c[1] + 5 * (i - 2); return start > lvl and start or nil end
+    end
+end
+function T.FlexPlan(view)
+    local data = view and not view.parent and T.Flex and T.Flex[view.id]
+    local info = data and T.FlexTalents and T.FlexTalents[view.class]
+    local lvl = UnitLevel("player") or 0
+    local n = math.min(view and #view.points or 0, lvl - FIRST_POINT_LEVEL + 1)
+    if not info or n < 1 then return nil end
+    local plan = { ranks = {}, costs = {}, total = {}, from = {}, class = view.class }
+    for i, name in ipairs(view.points) do
+        plan.total[name] = (plan.total[name] or 0) + 1
+        if i <= n then plan.ranks[name] = plan.total[name] end
+    end
+    local any = false
+    for name in pairs(plan.ranks) do
+        local c = data[name]
+        if c then
+            plan.from[name] = FlexFrom(c, lvl)
+            local i = 2 + math.floor(lvl / 5) - c[1] / 5
+            if i >= 2 then c = c[i] else c = nil end  -- below the first band: c[1] is its level, not a cost
+            any = any or (c and true or false)
+        end
+        plan.costs[name] = c
+    end
+    return any and plan or nil
+end
+
+-- The same for the points the character really has (our own window): on a character that left the build, swaps must
+-- be legal from there. A point the whole build never takes is free to move.
+local FREE = -100
+local FlexName  -- below
+function T.FlexReal(view, tree)
+    local base = T.FlexPlan(view)
+    if not (base and tree) then return nil end
+    local data, lvl, any = T.Flex[view.id], UnitLevel("player") or 0, false
+    local plan = { ranks = {}, costs = {}, total = base.total, from = {}, class = base.class }
+    for key, info in pairs(tree) do
+        local name = (info.rank or 0) > 0 and FlexName(key, info, plan.class)
+        if name then
+            any = true
+            plan.ranks[name] = info.rank
+            local c = data[name]
+            if info.rank > (plan.total[name] or 0) then c = FREE
+            elseif c then
+                plan.from[name] = FlexFrom(c, lvl)
+                local i = 2 + math.floor(lvl / 5) - c[1] / 5
+                c = i >= 2 and c[i] or false
+            end
+            plan.costs[name] = c or false
+        end
+    end
+    return any and plan or nil
+end
+
+-- Can this set of points be learned? Each tier needs 5 points per tier above it in its tree, and a talent's
+-- prerequisites must be learnable first, at full rank.
+local function FlexLegal(ranks, class)
+    local info, needs = T.FlexTalents[class], T.FlexNeeds and T.FlexNeeds[class] or {}
+    local spent = {}
+    for name, r in pairs(ranks) do
+        local t = info[name]
+        if not t or r > t[3] then return false end
+        local key = t[1] * 100 + t[2]
+        spent[key] = (spent[key] or 0) + r
+    end
+    for name, r in pairs(ranks) do
+        local t = info[name]
+        if r > 0 then
+            local above = 0
+            for tier = 1, t[2] - 1 do above = above + (spent[t[1] * 100 + tier] or 0) end
+            if above < 5 * (t[2] - 1) then return false end
+        end
+    end
+    local got, left, more = {}, {}, true
+    for name, r in pairs(ranks) do if r > 0 then left[name] = r end end
+    local function Full(n) return (got[n] or 0) >= info[n][3] end
+    while more do
+        more = false
+        for name, r in pairs(ranks) do
+            if left[name] then
+                local need, ok = needs[name], true
+                if need then
+                    for _, p in ipairs(need.all) do if not Full(p) then ok = false end end
+                    if ok and #need.any > 0 then
+                        ok = false
+                        for _, p in ipairs(need.any) do if Full(p) then ok = true end end
+                    end
+                end
+                if ok then got[name] = r; left[name] = nil; more = true end
+            end
+        end
+    end
+    return next(left) == nil
+end
+-- The points that can come out of the plan, cheapest first: { { name, cost } ... }, and the names of those not measured.
+-- target: the talent the point goes into (nil: anywhere; the rest of the build must stand without it).
+function T.FlexDonors(plan, target)
+    local list, unknown = {}, {}
+    local info = T.FlexTalents[plan.class]
+    if target and not (info[target] and (plan.ranks[target] or 0) < info[target][3]) then return list, unknown end
+    for name, r in pairs(plan.ranks) do
+        if name ~= target then
+            local try = {}
+            for k, v in pairs(plan.ranks) do try[k] = v end
+            try[name] = r - 1
+            if target then try[target] = (try[target] or 0) + 1 end
+            if plan.costs[name] ~= nil and FlexLegal(try, plan.class) then
+                if plan.costs[name] then table.insert(list, { name = name, cost = plan.costs[name] })
+                else table.insert(unknown, name) end
+            end
+        end
+    end
+    table.sort(list, function(a, b) if a.cost ~= b.cost then return a.cost < b.cost end return a.name < b.name end)
+    table.sort(unknown)
+    return list, unknown
+end
+
+local function FlexCost(c) return c <= FREE and "0%" or c < 0.1 and "<0.1%" or string.format("%.1f%%", c) end
+-- The same as a loss, for lists and tiles: "-1.3%".
+local function FlexLoss(c) return (c <= FREE or c < 0.1) and FlexCost(c) or "-" .. FlexCost(c) end
+local function FlexUnknown(unknown)
+    local names = {}
+    for i = 1, math.min(#unknown, FLEX_SHOWN) do names[i] = L[unknown[i]] end
+    return string.format(L["Not measured: %s"], table.concat(names, ", "))
+end
+
+-- A talent's English name from the tree: its key, or (no build of the class takes it) by its spellID.
+function FlexName(key, info, class)
+    local all = T.FlexTalents and T.FlexTalents[class]
+    if not all then return nil end
+    if all[key] then return key end
+    if not flexByID[class] then
+        flexByID[class] = {}
+        for name, t in pairs(all) do flexByID[class][t[4]] = name end
+    end
+    return info.sid and flexByID[class][info.sid]
+end
+
+-- Tooltip lines for a talent: what a point in it is worth, or which point to give up for one more here.
+-- { { left, right } ... } or nil.
+function T.FlexLines(plan, name)
+    local rows = {}
+    local have = plan.ranks[name] or 0
+    if have > 0 and (plan.costs[name] ~= nil or plan.from[name]) then
+        local c = plan.costs[name]
+        table.insert(rows, { c and c <= FREE and L["Not part of your build: free to move."] or c and string.format(L["One point less here costs your build about %s."], FlexCost(c))
+            or plan.from[name] and string.format(L["Measured from level %d+."], plan.from[name])
+            or L["Our model has no number for this talent at your level: it may be utility, or pay off at another level."] })
+    end
+    if (plan.total[name] or 0) <= have then  -- the build puts no more points here later
+        local list, unknown = T.FlexDonors(plan, name)
+        if #list + #unknown > 0 then
+            table.insert(rows, { L["To fit one more point here, take one from:"] })
+            for i = 1, math.min(#list, FLEX_SHOWN) do table.insert(rows, { "  " .. L[list[i].name], FlexLoss(list[i].cost) }) end
+            if #unknown > 0 then table.insert(rows, { "  |cff999999" .. FlexUnknown(unknown) .. "|r" }) end
+        end
+    end
+    return #rows > 0 and rows or nil
 end
 
 -- =========================================================================
@@ -588,15 +837,25 @@ local tagged, hookedButtons = {}, {}
 
 local function HideBadges()
     for _, bd in ipairs(badges) do bd:Hide() end
-    for btn in pairs(tagged) do btn.sgjSteps = nil end
+    for btn in pairs(tagged) do btn.sgjSteps, btn.sgjFlex, btn.sgjFlexPlan = nil, nil, nil end
     wipe(tagged)
 end
 
 local function AddStepsToTooltip(btn)
-    if not (btn.sgjSteps and GameTooltip:IsOwned(btn)) then return end
+    if not ((btn.sgjSteps or btn.sgjFlex) and GameTooltip:IsOwned(btn)) then return end
+    local flex = btn.sgjFlex and T.FlexLines(btn.sgjFlexPlan, btn.sgjFlex)
+    if not (btn.sgjSteps or flex) then return end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(L["SGJ build steps:"], 1, 0.82, 0)
-    GameTooltip:AddLine(btn.sgjSteps, 1, 1, 1, true)
+    if btn.sgjSteps then
+        GameTooltip:AddLine(L["SGJ build steps:"], 1, 0.82, 0)
+        GameTooltip:AddLine(btn.sgjSteps, 1, 1, 1, true)
+    end
+    if flex then
+        GameTooltip:AddLine(L["SGJ flexible points:"], 1, 0.82, 0)
+        for _, r in ipairs(flex) do
+            if r[2] then GameTooltip:AddDoubleLine(r[1], r[2], 1, 1, 1, 1, 1, 1) else GameTooltip:AddLine(r[1], 1, 1, 1, true) end
+        end
+    end
     GameTooltip:Show()
 end
 
@@ -634,6 +893,23 @@ end
 local function ShowBadges(tf, st, tree, view)
     HideBadges()
     if not (st and tf.GetTalentButtonByNodeID) then return end
+    local function HookTip(btn)
+        tagged[btn] = true
+        if not hookedButtons[btn] and not tf.tipHooked then
+            hookedButtons[btn] = true
+            btn:HookScript("OnEnter", AddStepsToTooltip)
+        end
+    end
+    -- flexible points: every talent in the window, also the ones the build never takes
+    local plan = OwnWindow() and T.FlexReal(view, tree) or T.FlexPlan(view)
+    if plan then
+        for key, info in pairs(tree) do
+            local name = info.nodeID and FlexName(key, info, plan.class)
+            local ok, btn = false, nil
+            if name then ok, btn = pcall(tf.GetTalentButtonByNodeID, tf, info.nodeID) end
+            if ok and btn and btn:IsVisible() then btn.sgjFlex, btn.sgjFlexPlan = name, plan; HookTip(btn) end
+        end
+    end
     local n = 0
     for name, step in pairs(st.nextOf) do
         local info = tree[name]
@@ -650,11 +926,7 @@ local function ShowBadges(tf, st, tree, view)
             bd:SetWidth(math.max(18, (bd.text:GetStringWidth() or 8) + 8))
             bd:Show()
             btn.sgjSteps = StepsText(view, name, info.rank or 0)
-            tagged[btn] = true
-            if not hookedButtons[btn] and not tf.tipHooked then
-                hookedButtons[btn] = true
-                btn:HookScript("OnEnter", AddStepsToTooltip)
-            end
+            HookTip(btn)
         end
     end
 end
@@ -666,11 +938,12 @@ local function FormatOff(off)
 end
 
 local RefreshPanel -- forward
+local PanelUI = { W = 340 } -- the panel's look and its sections (set in 7b)
 local PanelPicker  -- forward: the panel's build picker (stage tabs and build rows, as the Builds page), set in 7b
 
 local function CreatePanel()
     panel = CreateFrame("Frame", "SGJTalentsPanel", UIParent, "BackdropTemplate")
-    panel:SetSize(270, 230)
+    panel:SetSize(PanelUI.W, 230)
     panel:SetFrameStrata("HIGH")
     panel:SetClampedToScreen(true)
     panel:SetMovable(true)
@@ -679,54 +952,16 @@ local function CreatePanel()
     panel:SetScript("OnDragStart", panel.StartMoving)
     -- Once dragged, the panel stays where the player put it until the talent window is reopened.
     panel:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); self.userMoved = true end)
-    if panel.SetBackdrop then
-        panel:SetBackdrop({
-            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true, tileSize = 16, edgeSize = 14,
-            insets = { left = 3, right = 3, top = 3, bottom = 3 },
-        })
-        panel:SetBackdropColor(0.05, 0.05, 0.08, 0.92)
-    end
+    PanelUI.Frame(panel)
 
-    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOPLEFT", 10, -10)
-    title:SetText(L["SGJ Talent Build"])
-    panel.title = title
-
-    local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", 0, 0)
-    -- The X hides the panel until the talent window opens again (a standalone panel: until /sgjt); only the
-    -- "Panel beside the talent window" box turns it off for good (1.4.5: the X also cleared that setting, and
-    -- something pressed it during loading screens, so the box kept unticking itself)
-    close:SetScript("OnClick", function()
-        if panel.standalone then panel.standalone = false else panel.dismissed = true end
-        panel:Hide()
-    end)
-
-    panel.buildName = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    panel.buildName:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
-    panel.buildName:SetWidth(250)
-    panel.buildName:SetJustifyH("LEFT")
-
-    panel.body = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    panel.body:SetPoint("TOPLEFT", panel.buildName, "BOTTOMLEFT", 0, -6)
-    panel.body:SetWidth(250)
-    panel.body:SetJustifyH("LEFT")
-    panel.body:SetSpacing(2)
-
-    local change = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    change:SetSize(110, 22)
-    change:SetPoint("BOTTOMLEFT", 8, 8)
+    local change = PanelUI.Button(panel, "LEFT")
     change:SetText(L["Change Build"])
     -- Opening the picker starts on the active build's stage (pickStage nil).
     change:SetScript("OnClick", function() panel.picking = not panel.picking; panel.pickStage = nil; RefreshPanel() end)
     panel.change = change
 
     -- Learn Next (2026-11-18): stages the build's next points; the player applies them in the talent window.
-    local learn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    learn:SetSize(130, 22)
-    learn:SetPoint("BOTTOMRIGHT", -8, 8)
+    local learn = PanelUI.Button(panel, "RIGHT")
     learn:SetText(L["Learn Next"])
     learn:SetScript("OnClick", function()
         local n, why, plan = T.LearnNext(T.ViewGroup())
@@ -750,14 +985,27 @@ local function CreatePanel()
     end)
     learn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     panel.learn = learn
+
+    -- Switches the talent key to our own window (Window.lua); hidden once that is on.
+    local try = CreateFrame("Button", nil, panel)
+    try:SetNormalFontObject("GameFontHighlightSmall"); try:SetHighlightFontObject("GameFontNormalSmall")
+    try:SetText(L["Try our window"])
+    try:SetSize((try:GetFontString() and try:GetFontString():GetStringWidth() or 90) + 8, 18); try:SetPoint("TOPRIGHT", -30, -8)
+    try:SetScript("OnClick", function() T.Window.Use(true); T.Window.Open() end)
+    try:Hide()
+    panel.tryOwn = try
 end
 
 local function AnchorPanel()
     if panel.userMoved then return end
     local psf = _G.PlayerSpellsFrame
     local dayPage, book = DaylightPage()
+    local own = OwnWindow()
+    panel:SetScale(own and own.scale or 1)
     panel:ClearAllPoints()
-    if dayPage then
+    if own then
+        panel:SetPoint("TOPLEFT", own.Frame(), "TOPRIGHT", -1, 0)
+    elseif dayPage then
         panel:SetPoint("TOPLEFT", book.Window.frame, "TOPRIGHT", 4, -30)
     elseif psf and psf:IsShown() and GameWindowLive(psf) then
         panel:SetPoint("TOPLEFT", psf, "TOPRIGHT", 4, -30)
@@ -768,6 +1016,8 @@ end
 
 -- The spec group shown in the talent window (its Primary / Secondary tab).
 local function ViewGroup()
+    local own = OwnWindow()
+    if own then return own.Group() end
     local dayPage, book = DaylightPage()
     if dayPage then return book.Spend.Group() end
     local tf = GetTalentsFrame()
@@ -788,37 +1038,40 @@ local function RefreshPanelIn()
     local b = GetActiveBuild()
     local tree = ReadTree()
     if panel.learn then panel.learn:Hide() end
+    local own = OwnWindow()
+    if panel.tryOwn then panel.tryOwn:SetShown(T.Window and not own and not db.ownWindow or false) end
 
+    PanelUI.Begin()
     if panel.picking then
-        panel.buildName:SetText(L["Choose a build:"])
-        panel.body:SetText("")
+        PanelUI.Header(L["Choose a build:"])
         local h = PanelPicker(true)
         panel.change:SetText(L["Go Back"])
-        panel:SetHeight(h + 90)
+        panel:SetHeight(h + 102)
         return
     end
     PanelPicker(false)
     panel.change:SetText(L["Change Build"])
 
     if not b then
-        panel.buildName:SetText(L["|cff999999No build selected|r"])
-        local hint = L["Click Change Build to pick one."]
-        local suggested = tree and T.SuggestBuild(tree)
-        if suggested then hint = string.format(L["Your talents follow |cffffd100%s|r."], L[suggested.name]) .. "\n" .. hint end
-        panel.body:SetText(hint)
-        panel:SetHeight(110)
+        PanelUI.Header(L["|cff999999No build selected|r"])
+        local closest = tree and T.ClosestBuilds(tree) or {}
+        if #closest > 0 then
+            PanelUI.Heading(L["Closest to your talents"], "Blue", L["no respec"])
+            for _, f in ipairs(closest) do PanelUI.Card(f) end
+        end
+        PanelUI.Text(L["Click Change Build to pick one."])
+        PanelUI.Finish()
         return
     end
-
     if not tree then
-        panel.buildName:SetText("|cffffd100" .. BuildName(b) .. "|r")
-        panel.body:SetText(L["Talents could not be read yet."])
-        panel:SetHeight(110)
+        PanelUI.Header("|cffffd100" .. BuildName(b) .. "|r", b)
+        PanelUI.Text(L["Talents could not be read yet."])
+        PanelUI.Finish()
         return
     end
 
     local view, respecDue = T.ActiveView(b, tree)
-    panel.buildName:SetText("|cffffd100" .. L[view.name] .. "|r")
+    PanelUI.Header("|cffffd100" .. L[view.name] .. "|r", b)
     local st = T.Evaluate(view, tree)
     if panel.learn then
         -- Learn Next: the points it would stage (the plan checks the same rules as a click: active spec, combat)
@@ -828,40 +1081,54 @@ local function RefreshPanelIn()
         panel.learn:SetEnabled(n > 0)
         panel.learn:Show()
     end
-    local lines = {}
     if respecDue then
-        table.insert(lines, string.format(L["|cff00ff00Time to respec:|r reset your talents at a trainer, then follow |cffffd100%s|r."], L[b.respec.name]))
-        table.insert(lines, " ")
-    elseif b.respec and view == b then
-        table.insert(lines, string.format(L["|cff999999Respec at %d to %s.|r"], b.respec.level, L[b.respec.name]))
-        table.insert(lines, " ")
-    end
-    if respecDue then
-        -- nothing more to plan on the old talents
-    elseif st.complete and b.respec and view == b then
-        table.insert(lines, string.format(L["|cff00ff00Done until %d.|r Then respec to |cffffd100%s|r."], b.respec.level, L[b.respec.name]))
-    elseif st.complete then
-        table.insert(lines, L["|cff00ff00Build complete.|r"])
+        PanelUI.Text(string.format(L["|cff00ff00Time to respec:|r reset your talents at a trainer, then follow |cffffd100%s|r."], L[b.respec.name]))
     else
-        local unspentText = (st.unspent > 0) and string.format(st.unspent == 1 and L["|cff00ff00%d point to spend|r"] or L["|cff00ff00%d points to spend|r"], st.unspent) or L["No unspent points"]
-        table.insert(lines, string.format(L["On track: %d / %d   %s"], st.onTrack, #view.points, unspentText))
-        table.insert(lines, " ")
-        table.insert(lines, L["|cffffd100Next talents|r"])
-        for i, u in ipairs(st.upcoming) do
-            local color = (i == 1) and "|cff00ff00" or "|cffffffff"
-            table.insert(lines, string.format("%s%s  %s|r", color, string.format(L["L%d"], view.levelOf(u.index)), TalentLabel(u, tree)))
+        PanelUI.Bar(T.Placed(view, tree), #view.points, (st.unspent > 0)
+            and string.format(st.unspent == 1 and L["|cff00ff00%d point to spend|r"] or L["|cff00ff00%d points to spend|r"], st.unspent) or L["No unspent points"])
+        if st.complete and b.respec and view == b then
+            PanelUI.Text(string.format(L["|cff00ff00Done until %d.|r Then respec to |cffffd100%s|r."], b.respec.level, L[b.respec.name]))
+        elseif st.complete then
+            PanelUI.Text(L["|cff00ff00Build complete.|r"])
+        else
+            if b.respec and view == b then PanelUI.Text(string.format(L["|cff999999Respec at %d to %s.|r"], b.respec.level, L[b.respec.name])) end
+            local lvl, shown, unspent = UnitLevel("player") or 0, false, math.max(0, st.unspent)
+            local last = (b.respec and view == b) and b.respec.level - 1 or 60
+            for i, u in ipairs(st.upcoming) do
+                -- the level this point really comes at: now for the points in hand, then one per level
+                local at = i <= unspent and lvl or math.max(lvl, FIRST_POINT_LEVEL - 1) + i - unspent
+                if at > last then break end
+                if not shown then PanelUI.Heading(L["|cffffd100Next talents|r"], "Green"); shown = true end
+                PanelUI.Row(u.name, (i == 1 and "|cff55ff55" or "|cffffffff") .. TalentLabel(u, tree) .. "|r", string.format(L["L%d"], at))
+            end
+        end
+        if #st.off > 0 then
+            PanelUI.Heading(L["Outside this build"], "Red")
+            for _, o in ipairs(st.off) do PanelUI.Row(o.name, L[o.name], "|cffff6060+" .. o.extra .. "|r") end
+            -- another build of the same kind that fits clearly better (2 or more points)
+            local mine = T.Fit(b, tree)
+            for _, f in ipairs(mine and T.ClosestBuilds(tree) or {}) do
+                if f.build ~= b and f.build.stage == b.stage and f.build.mode == b.mode and f.score + 2 <= mine.score then
+                    PanelUI.Heading(L["Closer to your talents"], "Blue", L["no respec"])
+                    PanelUI.Card(f)
+                end
+            end
+        end
+        -- points the player has that the build would hardly miss
+        local plan, shown = OwnWindow() and T.FlexReal(view, tree) or T.FlexPlan(view), 0
+        for _, d in ipairs(plan and T.FlexDonors(plan) or {}) do
+            if shown < FLEX_SHOWN and d.cost <= FLEX_MAX and (tree[d.name] and tree[d.name].rank or 0) > 0 then
+                if shown == 0 then PanelUI.Heading(L["Most flexible points"], "Teal", L["cost per point"]) end
+                shown = shown + 1
+                PanelUI.Row(d.name, L[d.name], "|cff999999" .. FlexLoss(d.cost) .. "|r")
+            end
         end
     end
-    if #st.off > 0 and not respecDue then
-        table.insert(lines, " ")
-        table.insert(lines, string.format(L["|cffff6060Off-build: %s|r"], FormatOff(st.off)))
-    end
     if view.summary then
-        table.insert(lines, " ")
-        table.insert(lines, "|cff999999" .. L[view.summary] .. "|r")
+        PanelUI.Heading(L["How to play"], "Purple")
+        PanelUI.Notes(L[view.summary], view)
     end
-    panel.body:SetText(table.concat(lines, "\n"))
-    panel:SetHeight(math.max(120, (panel.body:GetStringHeight() or 100) + 80))
+    PanelUI.Finish()
 end
 
 function RefreshPanel() InGroup(ViewGroup(), RefreshPanelIn) end
@@ -880,10 +1147,12 @@ end
 
 local function RefreshTalentWindow()
     if T.RefreshPage then T.RefreshPage() end
+    local own = OwnWindow()
+    if own then own.Fill() end
     local dayPage = DaylightPage()
-    local tf = dayPage and daylightTree or GetTalentsFrame()
-    local shown = dayPage or GameWindowLive(tf)
-    if dayPage and not panel then CreatePanel(); panel:Hide() end
+    local tf = own and own.Buttons or dayPage and daylightTree or GetTalentsFrame()
+    local shown = own or dayPage or GameWindowLive(tf)
+    if (own or dayPage) and not panel then CreatePanel(); panel:Hide() end
 
     if panel then
         if not shown then panel.dismissed = nil end  -- closed with its X: back the next time the window opens
@@ -914,6 +1183,7 @@ local function RefreshTalentWindow()
     end
     if button and button:IsVisible() then ShowGlowOn(button) else HideGlow() end
     if st then ShowBadges(tf, st, tree, view) else HideBadges() end
+    if own then own.Refreshed() end
 end
 
 local refreshPending = false
@@ -935,6 +1205,11 @@ local function OnTreeLoaded()
     QueueRefresh()
 end
 
+-- One talent window at a time: the usual one opening closes ours.
+local function OneWindow()
+    if OwnWindow() and (DaylightPage() or GameWindowLive(GetTalentsFrame())) then T.Window.Close() end
+end
+
 local daylightHooked = false
 
 local function HookDaylight()
@@ -950,7 +1225,7 @@ local function HookDaylight()
         Changed()
     end)
     book.Window.frame:HookScript("OnHide", Changed)
-    page:HookScript("OnShow", Changed)
+    page:HookScript("OnShow", function() OneWindow(); Changed() end)
     page:HookScript("OnHide", Changed)
     -- Every repaint of the tiles (a set switch, a resize, a point) goes through FillTree.
     hooksecurefunc(book.Talents, "FillTree", QueueRefresh)
@@ -968,10 +1243,10 @@ local function HookTalentWindow()
     psf:HookScript("OnShow", function()
         HookDaylight()
         if panel and not panel.standalone then panel.userMoved = nil end  -- dock beside the window again
-        QueueRefresh()
+        OneWindow(); QueueRefresh()
     end)
     psf:HookScript("OnHide", QueueRefresh)
-    tf:HookScript("OnShow", QueueRefresh)
+    tf:HookScript("OnShow", function() OneWindow(); QueueRefresh() end)
     tf:HookScript("OnHide", QueueRefresh)
     if type(tf.LoadTalentTreeInternal) == "function" then
         pcall(hooksecurefunc, tf, "LoadTalentTreeInternal", OnTreeLoaded)
@@ -1121,11 +1396,24 @@ SlashCmdList["SGJTALENTS"] = function(msg)
         ShowStandalone()
     elseif cmd == "hide" then
         if panel then panel.standalone = false; panel:Hide() end
+    elseif cmd == "window" then
+        T.Window.Toggle()
     elseif cmd == "list" then
         ListBuilds()
     elseif cmd == "set" then
         local b = FindBuild(rest)
         if b then T.SetBuild(b.id) else Print(string.format(L["No build named '%s'. Try /sgjt list."], rest)) end
+    elseif cmd == "closest" then
+        MarkTreeDirty()
+        local tree = ReadTree()
+        if not tree then Print(L["Talents could not be read yet."]) return end
+        local list = T.ClosestBuilds(tree)
+        if #list == 0 then Print(L["No build is close to your talents."]) return end
+        Print(L["Closest to your talents, no respec:"])
+        for _, f in ipairs(list) do
+            print(string.format("     |cffffd100%s|r  %s  %d/%d", f.build.short or f.build.id, BuildName(f.build), f.fits, f.spent))
+            if #f.missed > 0 then print("        " .. string.format(L["Without a respec you'd miss: %s"], MissedText(f))) end
+        end
     elseif cmd == "clear" or cmd == "none" then
         T.SetBuild(nil)
     elseif cmd == "next" then
@@ -1152,8 +1440,10 @@ SlashCmdList["SGJTALENTS"] = function(msg)
     else
         Print(L["Commands:"])
         print("   /sgjt - " .. L["show the build panel"])
+        print("   /sgjt window - " .. L["open or close Gear Judge's talent window"])
         print("   /sgjt list - " .. L["builds for your class"])
         print("   /sgjt set " .. L["<name> - choose a build"])
+        print("   /sgjt closest - " .. L["the builds closest to your talents"])
         print("   /sgjt next - " .. L["the next talent to take"])
         print("   /sgjt clear - " .. L["no build"])
         print("   /sgjt link on|off - " .. L["Gear Judge weights follow the build"])
@@ -1335,12 +1625,17 @@ local function BuildRowTip(row)
     local b = row.build
     if not b then return end
     local m, lvl = MetricText(b)
-    if not (b.fastest or b.slower or m) then return end
+    local f = row.fit
+    if not (b.fastest or b.slower or m or f) then return end
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:SetText(BuildName(b))
     if b.fastest then GameTooltip:AddLine(L["Fastest to 60: the least total time from 10 to 60 of this class's solo builds."], 1, 1, 1, true) end
     if b.slower then GameTooltip:AddLine(string.format(L["%d%% slower to 60: more total time from 10 to 60 than the fastest solo build."], b.slower), 1, 1, 1, true) end
     if m then GameTooltip:AddLine(string.format(L["%s now: this build at your level (%d) only. Builds trade places as you level, so the fastest build is not always ahead at every level."], m, lvl), 1, 1, 1, true) end
+    if f then
+        GameTooltip:AddLine(string.format(L["%d of your %d points fit this build."], f.fits, f.spent), 0, 0.8, 1, true)
+        if #f.missed > 0 then GameTooltip:AddLine(string.format(L["Without a respec you'd miss: %s"], MissedText(f)), 1, 1, 1, true) end
+    end
     GameTooltip:Show()
 end
 local function HookBuildRowTip(row)
@@ -1463,6 +1758,12 @@ local function UpdatePageIn()
         for _, x2 in ipairs(T.BuildList) do if x2.class == b.class and x2.fastest then fastest = x2; break end end
         if fastest then table.insert(info, string.format(L["About %d%% slower to level than %s, the fastest solo build, in our model."], b.slower, BuildName(fastest))) end
     end
+    local fit = not isActive and tree and T.Fit(b, tree)
+    if fit then
+        table.insert(info, " ")
+        table.insert(info, "|cff00ccff" .. string.format(L["%d of your %d points fit this build."], fit.fits, fit.spent) .. "|r")
+        if #fit.missed > 0 then table.insert(info, string.format(L["Without a respec you'd miss: %s"], MissedText(fit))) end
+    end
     table.insert(info, " ")
     table.insert(info, string.format(L["|cffffd100Gear Judge weights:|r %s while leveling, %s at 60."], b.stage == "leveling" and BuildName(b) or ProfileLabel(b.leveling), ProfileLabel(b.endgame)))
     if IsPvPBuild(b) then table.insert(info, L["PvP weights at every level: Stamina, armor and burst count for more, and hit stops at the player-vs-player caps."]) end
@@ -1478,8 +1779,9 @@ local function UpdatePageIn()
         local view, respecDue = T.ActiveView(b, tree)
         local st = T.Evaluate(view, tree)
         local n = #view.points
-        P.count:SetText(string.format(L["%d / %d"], st.onTrack, n))
-        P.fill:SetWidth(math.max(0.01, (P.bar:GetWidth() or 200) * (n > 0 and st.onTrack / n or 0)))
+        local placed = T.Placed(view, tree)
+        P.count:SetText(string.format(L["%d / %d"], placed, n))
+        P.fill:SetWidth(math.max(0.01, (P.bar:GetWidth() or 200) * (n > 0 and placed / n or 0)))
         local lines = {}
         if respecDue then
             table.insert(lines, string.format(L["|cff00ff00Time to respec:|r reset your talents at a trainer, then follow %s."], L[b.respec.name]))
@@ -1534,6 +1836,7 @@ UpdatePage = function()
             if i == g then btn:LockHighlight() else btn:UnlockHighlight() end
         end
     end
+    if page.ownBox then page.ownBox:SetChecked(db.ownWindow) end
     InGroup(pageGroup or ActiveGroup(), UpdatePageIn)
 end
 T.RefreshPage = function() if page and page:IsShown() then UpdatePage() end end
@@ -1573,17 +1876,276 @@ local function FlatButton(parent, w, h, tab)
     return btn
 end
 
+-- =========================================================================
+-- 7c. THE PANEL'S LOOK (1.6.0): a flat dark frame, then sections from the top down: heading, talent rows with
+-- icons, build cards, text. Each refresh starts over with PanelUI.Begin and reuses the same pieces.
+-- =========================================================================
+local PAD = 14
+local PLAIN = { Accent = { 0.93, 0.45, 0.68 }, Text = { 0.92, 0.92, 0.92 }, Muted = { 0.55, 0.55, 0.58 }, Window = { 0.06, 0.06, 0.08, 0.97 },
+    Section = { Gold = { 1, 0.8, 0.3 }, Red = { 1, 0.45, 0.42 }, Green = { 0.45, 0.88, 0.45 }, Purple = { 0.72, 0.56, 1 }, Blue = { 0.42, 0.68, 1 }, Teal = { 0.35, 0.88, 0.82 } } }
+local function Skin() return Theme() or PLAIN end
+
+function PanelUI.Frame(p)
+    local th = Skin()
+    p:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    p:SetBackdropColor(th.Window[1], th.Window[2], th.Window[3], 0.97)
+    p:SetBackdropBorderColor(1, 1, 1, 0.14)
+    local top = p:CreateTexture(nil, "ARTWORK")
+    top:SetColorTexture(th.Accent[1], th.Accent[2], th.Accent[3], 0.9); top:SetHeight(2)
+    top:SetPoint("TOPLEFT", 1, -1); top:SetPoint("TOPRIGHT", -1, -1)
+    p.title = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.title:SetPoint("TOPLEFT", PAD, -11); p.title:SetTextColor(unpack(th.Muted))
+    p.title:SetText(L["SGJ Talent Build"])
+
+    local close = CreateFrame("Button", nil, p)
+    close:SetSize(22, 22); close:SetPoint("TOPRIGHT", -6, -6)
+    close:SetNormalFontObject("GameFontDisable"); close:SetHighlightFontObject("GameFontHighlight")
+    close:SetText("x")
+    -- The X hides the panel until the talent window opens again (a standalone panel: until /sgjt); only the
+    -- "Panel beside the talent window" box turns it off for good (1.4.5: the X also cleared that setting, and
+    -- something pressed it during loading screens, so the box kept unticking itself)
+    close:SetScript("OnClick", function()
+        if p.standalone then p.standalone = false else p.dismissed = true end
+        p:Hide()
+    end)
+
+    p.icon = p:CreateTexture(nil, "ARTWORK")
+    p.icon:SetSize(34, 34); p.icon:SetPoint("TOPLEFT", PAD, -30); p.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    p.buildName = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    p.buildName:SetJustifyH("LEFT"); p.buildName:SetWordWrap(false)
+    p.sub = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.sub:SetPoint("TOPLEFT", p.buildName, "BOTTOMLEFT", 0, -4); p.sub:SetWidth(PanelUI.W - 2 * PAD - 44)
+    p.sub:SetJustifyH("LEFT"); p.sub:SetWordWrap(false)
+
+    local bar = CreateFrame("Frame", nil, p)
+    bar:SetSize(PanelUI.W - 2 * PAD, 4)
+    local bg = bar:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(1, 1, 1, 0.08)
+    bar.fill = bar:CreateTexture(nil, "ARTWORK"); bar.fill:SetColorTexture(unpack(th.Accent)); bar.fill:SetHeight(4); bar.fill:SetPoint("LEFT")
+    bar.Left = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); bar.Left:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 5)
+    bar.Right = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); bar.Right:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, 5)
+    p.bar = bar
+    p.heads, p.lines, p.cards, p.texts = {}, {}, {}, {}
+end
+
+-- The two buttons along the bottom.
+function PanelUI.Button(p, side)
+    local btn = FlatButton(p, (PanelUI.W - 2 * PAD - 8) / 2, 24)
+    btn:SetPoint("BOTTOM" .. side, side == "LEFT" and PAD or -PAD, 12)
+    btn:SetNormalFontObject("GameFontHighlightSmall"); btn:SetDisabledFontObject("GameFontDisableSmall")
+    btn:SetBackdropColor(1, 1, 1, 0.06); btn:SetBackdropBorderColor(1, 1, 1, 0.16)
+    return btn
+end
+
+local used = {}
+function PanelUI.Begin()
+    for _, k in ipairs({ "heads", "lines", "cards", "texts" }) do
+        used[k] = 0
+        for _, f in ipairs(panel[k]) do f:Hide() end
+    end
+    panel.bar:Hide()
+    if panel.notes then panel.notes:Hide(); panel.notes.thumb:Hide() end
+end
+local function Piece(kind, make)
+    used[kind] = used[kind] + 1
+    local f = panel[kind][used[kind]]
+    if not f then f = make(); panel[kind][used[kind]] = f end
+    f:ClearAllPoints(); f:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -panel.y)
+    f:Show()
+    return f
+end
+
+-- The build's name; with a build also its tree icon and what it is for.
+function PanelUI.Header(text, b)
+    local icon
+    if b then local _, main = TreeSplit(b); local t = Trees()[main]; icon = t and t.icon end
+    panel.icon:SetTexture(icon); panel.icon:SetShown(icon and true or false)
+    panel.buildName:ClearAllPoints()
+    panel.buildName:SetPoint("TOPLEFT", icon and PAD + 44 or PAD, b and -33 or -31)
+    panel.buildName:SetWidth(PanelUI.W - 2 * PAD - (icon and 44 or 0))
+    panel.buildName:SetText(text)
+    local now = b and MetricText(b)
+    panel.sub:SetText(b and PanelUI.Kind(b) .. (now and "  |cffd8d8d8" .. string.format(L["%s now"], now) .. "|r" or "") or ""); panel.sub:SetShown(b and true or false)
+    panel.y = b and 74 or 54
+end
+function PanelUI.Kind(b)
+    local tags = { (MODE_COLOR[b.mode] or "|cff999999") .. L[LABEL[b.mode or b.stage]] .. "|r" }
+    if b.fastest then table.insert(tags, "|cff55ff55" .. L["Fastest to 60"] .. "|r") end
+    if b.slower then table.insert(tags, "|cff999999" .. string.format(L["%d%% slower to 60"], b.slower) .. "|r") end
+    if b.experimental then table.insert(tags, "|cffff8000" .. L["Experimental"] .. "|r") end
+    return table.concat(tags, "  ")
+end
+
+function PanelUI.Bar(have, total, right)
+    local bar = panel.bar
+    panel.y = panel.y + 18
+    bar:ClearAllPoints(); bar:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -panel.y)
+    bar.Left:SetText(string.format(L["%d / %d"], have, total)); bar.Right:SetText(right)
+    bar.fill:SetWidth(math.max(0.01, (PanelUI.W - 2 * PAD) * (total > 0 and have / total or 0)))
+    bar:Show()
+    panel.y = panel.y + 10
+end
+
+function PanelUI.Heading(text, color, note)
+    panel.y = panel.y + 12
+    local h = Piece("heads", function()
+        local f = CreateFrame("Frame", nil, panel); f:SetSize(PanelUI.W - 2 * PAD, 18)
+        f.Text = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); f.Text:SetPoint("TOPLEFT")
+        f.Note = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.Note:SetPoint("TOPRIGHT"); f.Note:SetTextColor(unpack(Skin().Muted))
+        local line = f:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(1, 1, 1, 0.10); line:SetHeight(1)
+        line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT")
+        return f
+    end)
+    local c = Skin().Section[color]
+    h.Text:SetText((text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))); h.Text:SetTextColor(c[1], c[2], c[3])
+    h.Note:SetText(note or "")
+    panel.y = panel.y + 22
+end
+
+-- A talent: icon, name, a short value on the right.
+function PanelUI.Row(talent, left, right)
+    local r = Piece("lines", function()
+        local f = CreateFrame("Frame", nil, panel); f:SetSize(PanelUI.W - 2 * PAD, 18)
+        f.Icon = f:CreateTexture(nil, "ARTWORK"); f.Icon:SetSize(16, 16); f.Icon:SetPoint("LEFT"); f.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        f.Right = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.Right:SetPoint("RIGHT"); f.Right:SetTextColor(unpack(Skin().Muted))
+        f.Left = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.Left:SetPoint("LEFT", 22, 0); f.Left:SetPoint("RIGHT", f.Right, "LEFT", -6, 0)
+        f.Left:SetJustifyH("LEFT"); f.Left:SetWordWrap(false)
+        return f
+    end)
+    local icon = TalentIcon(talent)
+    r.Icon:SetTexture(icon); r.Icon:SetShown(icon and true or false)
+    r.Left:SetText(left); r.Right:SetText(right)
+    panel.y = panel.y + 19
+end
+
+-- A suggested build: a click uses it, its tooltip is the build list's.
+function PanelUI.Card(fit)
+    local c = Piece("cards", function()
+        local f = FlatButton(panel, PanelUI.W - 2 * PAD, 38)
+        f:SetBackdropColor(1, 1, 1, 0.05)
+        f.Fit = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.Fit:SetPoint("TOPRIGHT", -8, -6); f.Fit:SetTextColor(unpack(Skin().Accent))
+        f.Title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.Title:SetPoint("TOPLEFT", 8, -6); f.Title:SetPoint("TOPRIGHT", f.Fit, "TOPLEFT", -6, 0)
+        f.Title:SetJustifyH("LEFT"); f.Title:SetWordWrap(false)
+        f.Use = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); f.Use:SetPoint("BOTTOMRIGHT", -8, 6); f.Use:SetText(L["Use This Build"])
+        f.Tags = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); f.Tags:SetPoint("BOTTOMLEFT", 8, 6); f.Tags:SetPoint("BOTTOMRIGHT", f.Use, "BOTTOMLEFT", -6, 0)
+        f.Tags:SetJustifyH("LEFT"); f.Tags:SetWordWrap(false)
+        f:SetScript("OnClick", function(self) GameTooltip:Hide(); T.SetBuild(self.id, ViewGroup()); RefreshPanel() end)
+        HookBuildRowTip(f)
+        return f
+    end)
+    c.id, c.build, c.fit = fit.build.id, fit.build, fit
+    c.Title:SetText(BuildName(fit.build)); c.Fit:SetText(fit.fits .. "/" .. fit.spent); c.Tags:SetText(PanelUI.Kind(fit.build))
+    panel.y = panel.y + 42
+end
+
+local function NewText(parent)
+    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    fs:SetWidth(PanelUI.W - 2 * PAD); fs:SetJustifyH("LEFT"); fs:SetJustifyV("TOP"); fs:SetSpacing(2)
+    return fs
+end
+function PanelUI.Text(text)
+    panel.y = panel.y + 4
+    local t = Piece("texts", function()
+        local f = CreateFrame("Frame", nil, panel); f:SetSize(PanelUI.W - 2 * PAD, 14)
+        f.Text = NewText(f); f.Text:SetPoint("TOPLEFT"); f.Text:SetTextColor(unpack(Skin().Text))
+        return f
+    end)
+    t.Text:SetText(text)
+    local h = t.Text:GetStringHeight() or 14
+    t:SetHeight(math.max(1, h))
+    panel.y = panel.y + h + 4
+end
+
+-- A build's notes split into sentences. A full stop only ends one after a longer word, a number or a bracket and
+-- before a new capital, so "z. B." and "ca. 25" stay whole.
+function PanelUI.Sentences(text)
+    local list, from, at = {}, 1, 1
+    text = text:gsub("\227\128\130", "%0\1")  -- the Chinese full stop has no space after it
+    while true do
+        local dot = text:find("[%.!%?] ", at)
+        local cjk = text:find("\1", at, true)
+        if cjk and (not dot or cjk < dot) then
+            table.insert(list, (text:sub(from, cjk - 1))); from, at = cjk + 1, cjk + 1
+        elseif dot then
+            local before, after = text:sub(from, dot - 1), text:sub(dot + 2, dot + 2)
+            local ends = before:find("%d$") or before:find("%)$") or before:find("[^ \n%.%(][^ \n%.%(][^ \n%.%(]$")
+            local korean = before:find("\235\139\164$")  -- a Korean sentence's last syllable: a number may follow
+            if ends and (korean or not after:find("[a-z0-9]")) then table.insert(list, (text:sub(from, dot))); from = dot + 2 end
+            at = dot + 2
+        else
+            break
+        end
+    end
+    if from <= #text then table.insert(list, (text:sub(from))) end
+    return list
+end
+
+-- How to play: the whole text, a sentence at a time, the build's talents in white. It scrolls (mouse wheel, with a
+-- thin bar at the side) when the panel would be taller than the screen.
+function PanelUI.Notes(text, view)
+    local N = panel.notes
+    if not N then
+        N = CreateFrame("ScrollFrame", nil, panel)
+        N.child = CreateFrame("Frame", nil, N); N.child:SetSize(PanelUI.W - 2 * PAD, 10); N:SetScrollChild(N.child)
+        N.thumb = panel:CreateTexture(nil, "ARTWORK"); N.thumb:SetWidth(3)
+        local c = Skin().Accent; N.thumb:SetColorTexture(c[1], c[2], c[3], 0.7)
+        N.texts, N.full, N.room, N.at = {}, 0, 0, 0
+        function N.Move(to)
+            N.at = math.max(0, math.min(N.full - N.room, to))
+            N:SetVerticalScroll(N.at)
+            local more = N.full > N.room + 1
+            N.thumb:SetShown(more)
+            if more then
+                N.thumb:SetHeight(math.max(16, N.room * N.room / N.full))
+                N.thumb:ClearAllPoints()
+                N.thumb:SetPoint("TOPLEFT", N, "TOPRIGHT", 5, -(N.room - math.max(16, N.room * N.room / N.full)) * N.at / (N.full - N.room))
+            end
+        end
+        N:SetScript("OnMouseWheel", function(_, d) N.Move(N.at - d * 40) end)
+        panel.notes = N
+    end
+    local names, seen = {}, {}
+    for _, n in ipairs(view.points) do if not seen[n] then seen[n] = true; table.insert(names, L[n]) end end
+    table.sort(names, function(a, b) return #a > #b end)  -- "Improved Frost Nova" before a shorter name inside it
+    local y = 0
+    local list = PanelUI.Sentences(text)
+    -- (only Lua's own pattern characters are escaped: %p also matches bytes inside UTF-8 letters on some systems)
+    for i = 1, math.max(#list, #N.texts) do
+        local fs, line = N.texts[i], list[i]
+        if line then
+            if not fs then fs = NewText(N.child); fs:SetTextColor(0.68, 0.68, 0.72); N.texts[i] = fs end
+            for k, n in ipairs(names) do line = line:gsub(n:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"), "\2" .. string.char(128 + k) .. "\3") end
+            line = line:gsub("\2(.)\3", function(c) return "|cffffffff" .. names[c:byte() - 128] .. "|r" end)
+            fs:SetText(line); fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", 0, -y); fs:Show()
+            y = y + (fs:GetStringHeight() or 14) + 5
+        elseif fs then
+            fs:Hide()
+        end
+    end
+    panel.y = panel.y + 2
+    N.full = y
+    N.room = math.min(y, math.max(120, (UIParent:GetHeight() or 768) - panel.y - 80))
+    N.child:SetHeight(math.max(1, y))
+    N:ClearAllPoints(); N:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -panel.y); N:SetSize(PanelUI.W - 2 * PAD, math.max(1, N.room))
+    N:EnableMouseWheel(N.full > N.room + 1); N:Show()
+    if N.build ~= view then N.build = view; N.at = 0 end
+    N.Move(N.at)
+    panel.y = panel.y + N.room
+end
+function PanelUI.Finish()
+    panel:SetHeight(panel.y + 50)
+end
+
 -- The talent window panel's build picker: the Builds page's stage tabs, role headers and rows (name, Solo /
 -- Dungeon / PvP, Fastest or % slower, Experimental, Active). A click on a row sets that build. Returns the
 -- picker's height; PanelPicker(false) hides it.
-local PICK_W, PICK_ROW, PICK_HDR, PICK_LIST_MAX = 290, 38, 20, 460
+local PICK_W, PICK_ROW, PICK_HDR, PICK_LIST_MAX = PanelUI.W, 38, 20, 460
 PanelPicker = function(show)
     local P = panel.picker
     if not show then
-        if P then P:Hide(); panel.noneBtn:Hide(); panel:SetWidth(270) end
+        if P then P:Hide(); panel.noneBtn:Hide() end
         return 0
     end
-    local innerW = PICK_W - 20
+    local innerW = PICK_W - 28
     if not P then
         P = CreateFrame("Frame", nil, panel)
         P:SetPoint("TOPLEFT", panel.buildName, "BOTTOMLEFT", 0, -8)
@@ -1615,14 +2177,11 @@ PanelPicker = function(show)
         P.empty = child:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         P.empty:SetPoint("TOPLEFT", 0, -4); P.empty:SetWidth(innerW - 22); P.empty:SetJustifyH("LEFT")
         P.empty:SetText(L["No builds here for your class yet."])
-        local none = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-        none:SetSize(100, 22)
-        none:SetPoint("BOTTOMRIGHT", -8, 8)
+        local none = PanelUI.Button(panel, "RIGHT")
         none:SetText(L["No build"])
         none:SetScript("OnClick", function() T.SetBuild(nil, ViewGroup()); panel.picking = false; RefreshPanel() end)
         panel.noneBtn = none
     end
-    panel:SetWidth(PICK_W)
     P:Show(); panel.noneBtn:Show()
 
     local active = GetActiveBuild()
@@ -1635,6 +2194,7 @@ PanelPicker = function(show)
     end
 
     local child, w = P.child, innerW - 22
+    local closest, tree = ClosestIds()
     local y, nh, nr = 0, 0, 0
     for _, e in ipairs(StageEntries(stage)) do
         if e.role then
@@ -1657,24 +2217,24 @@ PanelPicker = function(show)
             if not row then
                 row = FlatButton(child, w, PICK_ROW - 4)
                 row.Name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-                row.Name:SetPoint("TOPLEFT", 8, -5); row.Name:SetPoint("RIGHT", -8, 0)
+                row.Active = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                row.Active:SetPoint("TOPRIGHT", -8, -5)
+                row.Name:SetPoint("TOPLEFT", 8, -5); row.Name:SetPoint("TOPRIGHT", row.Active, "TOPLEFT", -6, 0)
                 row.Name:SetJustifyH("LEFT"); row.Name:SetWordWrap(false)
                 row.Tags = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
                 row.Tags:SetPoint("BOTTOMLEFT", 8, 5); row.Tags:SetJustifyH("LEFT"); row.Tags:SetWordWrap(false)
-                row.Active = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-                row.Active:SetPoint("BOTTOMRIGHT", -6, 5)
-                row.Tags:SetPoint("RIGHT", row.Active, "LEFT", -4, 0)
+                row.Tags:SetPoint("BOTTOMRIGHT", -8, 5)
                 row:SetScript("OnClick", function(self) T.SetBuild(self.id, ViewGroup()); panel.picking = false; RefreshPanel() end)
                 HookBuildRowTip(row)
                 P.rows[nr] = row
             end
             local b = e.build
-            row.id = b.id; row.build = b
+            row.id = b.id; row.build = b; row.fit = tree and T.Fit(b, tree)
             row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -y); row:SetWidth(w)
             row.Name:SetText(BuildName(b))
             row.Tags:SetText(BuildTags(b))
             local isActive = active and active.id == b.id
-            row.Active:SetText(isActive and ("|cff55ff55" .. L["Active"] .. "|r") or "")
+            row.Active:SetText(RowMark(isActive, closest[b.id]))
             row:SetSelected(isActive and true or false)
             row:Show()
             y = y + PICK_ROW
@@ -1788,6 +2348,7 @@ local function BuildPage(parent)
     function page.SetList(entries, active)
         local y, nh, nr = 0, 0, 0
         local w = listChild:GetWidth()
+        local closest, tree = ClosestIds()
         for _, e in ipairs(entries) do
             if e.role then
                 nh = nh + 1
@@ -1809,23 +2370,23 @@ local function BuildPage(parent)
                 if not row then
                     row = FlatButton(listChild, w, ROW_H - 4)
                     row.Name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-                    row.Name:SetPoint("TOPLEFT", 8, -5); row.Name:SetPoint("RIGHT", -8, 0)
+                    row.Active = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                    row.Active:SetPoint("TOPRIGHT", -8, -5)
+                    row.Name:SetPoint("TOPLEFT", 8, -5); row.Name:SetPoint("TOPRIGHT", row.Active, "TOPLEFT", -6, 0)
                     row.Name:SetJustifyH("LEFT"); row.Name:SetWordWrap(false)
                     row.Tags = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
                     row.Tags:SetPoint("BOTTOMLEFT", 8, 5); row.Tags:SetJustifyH("LEFT"); row.Tags:SetWordWrap(false)
-                    row.Active = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-                    row.Active:SetPoint("BOTTOMRIGHT", -6, 5)
-                    row.Tags:SetPoint("RIGHT", row.Active, "LEFT", -4, 0)
+                    row.Tags:SetPoint("BOTTOMRIGHT", -8, 5)
                     row:SetScript("OnClick", function(self) selectedId = self.id; UpdatePage() end)
                     HookBuildRowTip(row)
                     page.listRows[nr] = row
                 end
                 local b = e.build
-                row.id = b.id; row.build = b
+                row.id = b.id; row.build = b; row.fit = tree and T.Fit(b, tree)
                 row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -y); row:SetWidth(w)
                 row.Name:SetText(BuildName(b))
                 row.Tags:SetText(BuildTags(b))
-                row.Active:SetText((active and active.id == b.id) and ("|cff55ff55" .. L["Active"] .. "|r") or "")
+                row.Active:SetText(RowMark(active and active.id == b.id, closest[b.id]))
                 row:SetSelected(b.id == selectedId)
                 row:Show()
                 y = y + ROW_H
@@ -1880,8 +2441,8 @@ local function BuildPage(parent)
     page.info = infoChild:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     page.info:SetPoint("TOPLEFT")
     function page.FitInfo()
-        -- 96 above the details, the buttons (38) and settings (146) below; the progress box when it shows
-        local room = (C:GetHeight() or 0) - 96 - 38 - 146
+        -- 96 above the details, the buttons (38) and settings (172) below; the progress box when it shows
+        local room = (C:GetHeight() or 0) - 96 - 38 - 172
         if room < 100 then room = 360 end -- not laid out yet
         if page.progress:IsShown() then room = room - page.progress:GetHeight() - 12 end
         page.info:SetWidth(INFO_W)
@@ -1958,7 +2519,7 @@ local function BuildPage(parent)
 
     -- Settings, pinned to the bottom of the centre column
     local setHdr = C:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    setHdr:SetPoint("BOTTOMLEFT", 16, th and 117 or 112)
+    setHdr:SetPoint("BOTTOMLEFT", 16, th and 143 or 138)
     setHdr:SetText(L["Settings"]); Heading(setHdr, "Purple", 830 - PAGE_LEFT_W - PAGE_RIGHT_W - 32)
     local function Toggle(label, key, anchor, onChange)
         local box = CreateFrame("CheckButton", nil, C, "ChatConfigCheckButtonTemplate")
@@ -1972,7 +2533,8 @@ local function BuildPage(parent)
     end
     local link = Toggle(L["Weights follow the build"], "linkGear", setHdr, ApplyGearLink)
     local rem = Toggle(L["Level-up reminders"], "remind", link)
-    Toggle(L["Panel beside the talent window"], "showPanel", rem, QueueRefresh)
+    local side = Toggle(L["Panel beside the talent window"], "showPanel", rem, QueueRefresh)
+    page.ownBox = Toggle(L["Use Gear Judge's talent window"], "ownWindow", side, function() T.Window.Use(db.ownWindow) end)
 
     -- ==========================================
     -- RIGHT: TALENT ORDER (scrolls the full height)
@@ -2094,11 +2656,14 @@ local function HomeCard(card)
         local b = GetActiveBuild(group)
         if not b then
             card:Text(L["Pick a talent build with |cffffffff/sgjt|r to get next-talent reminders and highlights."])
+            local closest = T.ClosestBuilds(tree)[1]
+            if closest then card:Text(string.format(L["Closest to your talents: %s"], "|cffffd100" .. BuildName(closest.build) .. "|r")) end
             card:Button(L["Talent Builds"], Open)
             return true
         end
         local view, respecDue = T.ActiveView(b, tree)
         local st = T.Evaluate(view, tree)
+        local placed = T.Placed(view, tree)
         -- 1.5.0 with core 3.12.0: the build's main tree icon by the title and progress as a bar
         if card.Icon then
             local _, main = TreeSplit(b)
@@ -2106,9 +2671,9 @@ local function HomeCard(card)
             if t and t.icon then card:Icon(t.icon) end
         end
         if card.Bar then
-            card:Bar(BuildName(b), st.onTrack, #view.points, string.format(L["%d / %d"], st.onTrack, #view.points))
+            card:Bar(BuildName(b), placed, #view.points, string.format(L["%d / %d"], placed, #view.points))
         else
-            card:Line(BuildName(b), string.format(L["%d / %d"], st.onTrack, #view.points))
+            card:Line(BuildName(b), string.format(L["%d / %d"], placed, #view.points))
         end
         if respecDue then
             card:Text(string.format(L["|cff00ff00Time to respec:|r reset your talents at a trainer, then follow %s."], L[b.respec.name]))
@@ -2130,6 +2695,35 @@ local function HomeCard(card)
         return true
     end)
 end
+
+-- What our own talent window (Window.lua, loaded next) uses from this file.
+T.Kit = { ActiveGroup = ActiveGroup, InGroup = InGroup, HasDualSpec = HasDualSpec, SpecName = SpecName, GetTraitConfig = GetTraitConfig, GetUnspent = GetUnspent,
+    Trees = Trees, TreeName = TreeName, TreeColor = TreeColor, Skin = Skin, FlatButton = FlatButton, Print = Print, IsSupported = IsSupported,
+    PanelW = PanelUI.W, DB = function() return db end,
+    -- the flexible points of the build picked for a spec group, from the points it really has
+    Flex = function(group)
+        return InGroup(group, function()
+            local b, tree = GetActiveBuild(), ReadTree()
+            if not (b and tree) then return nil end
+            local view, respecDue = T.ActiveView(b, tree)
+            return not respecDue and T.FlexReal(view, tree) or nil
+        end)
+    end,
+    FlexName = function(n) return FlexName(n.name, n, PlayerClass()) end, FlexLoss = FlexLoss, FlexMax = FLEX_MAX,
+    Changed = function() MarkTreeDirty(); QueueRefresh() end, Steps = AddStepsToTooltip, Panel = function() return panel end,
+    -- the talents on screen in the game's or DaylightUI's window, and closing that window. A plain Hide for the game's:
+    -- HideUIPanel from addon code taints the game's window manager. In a fight it stays.
+    Usual = function()
+        local _, book = DaylightPage()
+        return book and book.Window.frame or GameWindowLive(GetTalentsFrame()) and _G.PlayerSpellsFrame or nil
+    end,
+    CloseUsual = function()
+        if InCombatLockdown() then return end
+        local _, book = DaylightPage()
+        if book then if type(book.Window.Close) == "function" then pcall(book.Window.Close) end
+        elseif GameWindowLive(GetTalentsFrame()) then _G.PlayerSpellsFrame:Hide() end
+    end,
+    Reopened = function() if panel and not panel.standalone then panel.userMoved, panel.dismissed = nil, nil end end }
 
 local function RegisterPage()
     local MSC = GetMSC()
