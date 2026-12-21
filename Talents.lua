@@ -44,14 +44,14 @@ function T.RegisterBuild(b)
     b.role = b.role or "dps"
     if b.stage == "leveling" then b.mode = b.mode or "solo" else b.mode = nil end
     b.points = Expand(b.order)
-    b.levelOf = function(i) return i + FIRST_POINT_LEVEL - 1 end
+    b.levelOf = function(i, extra) return i + FIRST_POINT_LEVEL - 1 - (extra or 0) end  -- extra: T.Extra
     local r = b.respec
     if r then
         -- The first part ends the level before the respec: later points are never spent.
         while #b.points > r.level - FIRST_POINT_LEVEL do table.remove(b.points) end
         r.points = Expand(r.order)
         r.id, r.class, r.parent = b.id, b.class, b
-        r.levelOf = function(i) return math.max(r.level, i + FIRST_POINT_LEVEL - 1) end
+        r.levelOf = function(i, extra) return math.max(r.level, i + FIRST_POINT_LEVEL - 1 - (extra or 0)) end
     end
     T.Builds[b.id] = b
     table.insert(T.BuildList, b)
@@ -359,6 +359,18 @@ local function GetUnspent(spent)
     return math.max(0, (UnitLevel("player") or 0) - (FIRST_POINT_LEVEL - 1) - (spent or 0))
 end
 
+-- Points ahead of one per level from 10 (1.6.1): the Legacy perk Talented gives the first ones at 5-9. Counted from the
+-- points the character has, so any rank of it works; 0 when the client doesn't report them.
+function T.Extra(tree)
+    local total = 0
+    for _, info in pairs(tree or {}) do total = total + (info.rank or 0) end
+    total = total + (tree and GetUnspent(total) or 0)
+    if total <= 0 then return 0 end
+    return math.max(0, math.min(5, total - ((UnitLevel("player") or 0) - (FIRST_POINT_LEVEL - 1))))
+end
+-- The level a character without Talented has this many points at: our models' numbers go by it.
+local function PointLevel(tree) return math.min(60, (UnitLevel("player") or 0) + T.Extra(tree)) end
+
 -- =========================================================================
 -- 3. COMPARING THE TREE WITH A BUILD
 -- =========================================================================
@@ -576,15 +588,15 @@ local flexByID = {}  -- class -> spellID -> English name
 -- (PvP and level-60 builds, the part after a respec, a level our model doesn't cover).
 -- costs[name] = % lost without one point; false = not measured (at this level or at all).
 -- from[name] = the level its numbers start at, when that is still to come.
-local function FlexFrom(c, lvl)
+local function FlexFrom(c, lvl, extra)
     for i = 2, #c do
-        if c[i] then local start = c[1] + 5 * (i - 2); return start > lvl and start or nil end
+        if c[i] then local start = c[1] + 5 * (i - 2); return start > lvl and start - extra or nil end
     end
 end
-function T.FlexPlan(view)
+function T.FlexPlan(view, tree)
     local data = view and not view.parent and T.Flex and T.Flex[view.id]
     local info = data and T.FlexTalents and T.FlexTalents[view.class]
-    local lvl = UnitLevel("player") or 0
+    local lvl = PointLevel(tree)
     local n = math.min(view and #view.points or 0, lvl - FIRST_POINT_LEVEL + 1)
     if not info or n < 1 then return nil end
     local plan = { ranks = {}, costs = {}, total = {}, from = {}, class = view.class }
@@ -596,7 +608,7 @@ function T.FlexPlan(view)
     for name in pairs(plan.ranks) do
         local c = data[name]
         if c then
-            plan.from[name] = FlexFrom(c, lvl)
+            plan.from[name] = FlexFrom(c, lvl, T.Extra(tree))
             local i = 2 + math.floor(lvl / 5) - c[1] / 5
             if i >= 2 then c = c[i] else c = nil end  -- below the first band: c[1] is its level, not a cost
             any = any or (c and true or false)
@@ -611,9 +623,9 @@ end
 local FREE = -100
 local FlexName  -- below
 function T.FlexReal(view, tree)
-    local base = T.FlexPlan(view)
+    local base = T.FlexPlan(view, tree)
     if not (base and tree) then return nil end
-    local data, lvl, any = T.Flex[view.id], UnitLevel("player") or 0, false
+    local data, lvl, any = T.Flex[view.id], PointLevel(tree), false
     local plan = { ranks = {}, costs = {}, total = base.total, from = {}, class = base.class }
     for key, info in pairs(tree) do
         local name = (info.rank or 0) > 0 and FlexName(key, info, plan.class)
@@ -623,7 +635,7 @@ function T.FlexReal(view, tree)
             local c = data[name]
             if info.rank > (plan.total[name] or 0) then c = FREE
             elseif c then
-                plan.from[name] = FlexFrom(c, lvl)
+                plan.from[name] = FlexFrom(c, lvl, T.Extra(tree))
                 local i = 2 + math.floor(lvl / 5) - c[1] / 5
                 c = i >= 2 and c[i] or false
             end
@@ -861,12 +873,12 @@ end
 
 -- "1 (L10), 2 (L11)" for every point the build puts in this talent; ranks
 -- already learned are grey.
-local function StepsText(view, name, have)
+local function StepsText(view, name, have, extra)
     local parts, rank = {}, 0
     for i, n in ipairs(view.points) do
         if n == name then
             rank = rank + 1
-            local s = string.format("%d (%s)", i, string.format(L["L%d"], view.levelOf(i)))
+            local s = string.format("%d (%s)", i, string.format(L["L%d"], view.levelOf(i, extra)))
             if rank <= have then s = "|cff808080" .. s .. "|r" end
             table.insert(parts, s)
         end
@@ -901,7 +913,7 @@ local function ShowBadges(tf, st, tree, view)
         end
     end
     -- flexible points: every talent in the window, also the ones the build never takes
-    local plan = OwnWindow() and T.FlexReal(view, tree) or T.FlexPlan(view)
+    local plan = OwnWindow() and T.FlexReal(view, tree) or T.FlexPlan(view, tree)
     if plan then
         for key, info in pairs(tree) do
             local name = info.nodeID and FlexName(key, info, plan.class)
@@ -925,7 +937,7 @@ local function ShowBadges(tf, st, tree, view)
             bd.text:SetText(step)
             bd:SetWidth(math.max(18, (bd.text:GetStringWidth() or 8) + 8))
             bd:Show()
-            btn.sgjSteps = StepsText(view, name, info.rank or 0)
+            btn.sgjSteps = StepsText(view, name, info.rank or 0, T.Extra(tree))
             HookTip(btn)
         end
     end
@@ -1094,9 +1106,10 @@ local function RefreshPanelIn()
             if b.respec and view == b then PanelUI.Text(string.format(L["|cff999999Respec at %d to %s.|r"], b.respec.level, L[b.respec.name])) end
             local lvl, shown, unspent = UnitLevel("player") or 0, false, math.max(0, st.unspent)
             local last = (b.respec and view == b) and b.respec.level - 1 or 60
+            local first = T.Extra(tree) > 0 and lvl or math.max(lvl, FIRST_POINT_LEVEL - 1)
             for i, u in ipairs(st.upcoming) do
                 -- the level this point really comes at: now for the points in hand, then one per level
-                local at = i <= unspent and lvl or math.max(lvl, FIRST_POINT_LEVEL - 1) + i - unspent
+                local at = i <= unspent and lvl or first + i - unspent
                 if at > last then break end
                 if not shown then PanelUI.Heading(L["|cffffd100Next talents|r"], "Green"); shown = true end
                 PanelUI.Row(u.name, (i == 1 and "|cff55ff55" or "|cffffffff") .. TalentLabel(u, tree) .. "|r", string.format(L["L%d"], at))
@@ -1115,7 +1128,7 @@ local function RefreshPanelIn()
             end
         end
         -- points the player has that the build would hardly miss
-        local plan, shown = OwnWindow() and T.FlexReal(view, tree) or T.FlexPlan(view), 0
+        local plan, shown = OwnWindow() and T.FlexReal(view, tree) or T.FlexPlan(view, tree), 0
         for _, d in ipairs(plan and T.FlexDonors(plan) or {}) do
             if shown < FLEX_SHOWN and d.cost <= FLEX_MAX and (tree[d.name] and tree[d.name].rank or 0) > 0 then
                 if shown == 0 then PanelUI.Heading(L["Most flexible points"], "Teal", L["cost per point"]) end
@@ -1547,14 +1560,14 @@ local function OrderRows(view, tree, header, stopLevel, rows)
     rows = rows or {}
     table.insert(rows, { header = header })
     local counts, nextMarked = {}, false
-    local i, n = 1, #view.points
+    local i, n, extra = 1, #view.points, T.Extra(tree)
     if stopLevel then
         while n > 0 and view.levelOf(n) >= stopLevel do n = n - 1 end
     end
     local function Add(name, i1, i2, first, last, color, isNext)
         local info = TalentInfo(name)
         local max = (tree and tree[name] and tree[name].max) or (info and info[3])
-        local l1, l2 = view.levelOf(i1), view.levelOf(i2)
+        local l1, l2 = view.levelOf(i1, extra), view.levelOf(i2, extra)
         local lvl = (l1 == l2) and string.format(L["L%d"], l1) or string.format(L["L%d-%d"], l1, l2)
         local ranks = (first == last) and tostring(last) or (first .. "-" .. last)
         table.insert(rows, { lvl = lvl, text = string.format("%s %s%s", L[name], ranks, max and ("/" .. max) or ""),
@@ -1791,7 +1804,7 @@ local function UpdatePageIn()
             table.insert(lines, L["|cff00ff00Build complete.|r"])
         else
             local nxt = st.upcoming[1]
-            table.insert(lines, string.format(L["Next: %s at level %d"], "|cff00ff00" .. TalentLabel(nxt, tree) .. "|r", view.levelOf(nxt.index)))
+            table.insert(lines, string.format(L["Next: %s at level %d"], "|cff00ff00" .. TalentLabel(nxt, tree) .. "|r", view.levelOf(nxt.index, T.Extra(tree))))
             if st.unspent > 0 then
                 table.insert(lines, string.format(st.unspent == 1 and L["%d point to spend"] or L["%d points to spend"], st.unspent))
             end
@@ -2639,7 +2652,7 @@ local function LauncherLines(tooltip)
         local st = T.Evaluate(view, tree)
         local nxt = st.upcoming[1]
         if nxt then
-            tooltip:AddLine(string.format(L["Next: %s at level %d"], "|cff00ff00" .. TalentLabel(nxt, tree) .. "|r", view.levelOf(nxt.index)), 0.8, 0.8, 0.8)
+            tooltip:AddLine(string.format(L["Next: %s at level %d"], "|cff00ff00" .. TalentLabel(nxt, tree) .. "|r", view.levelOf(nxt.index, T.Extra(tree))), 0.8, 0.8, 0.8)
         end
     end)
 end
@@ -2648,11 +2661,10 @@ end
 -- or a nudge to pick a build.
 local function HomeCard(card)
     local group = ActiveGroup()
-    if (UnitLevel("player") or 0) < FIRST_POINT_LEVEL then return false end
     local function Open() local MSC = GetMSC(); if MSC and MSC.OpenMainWindow then MSC.OpenMainWindow("ViewTalents") end end
     return InGroup(group, function()
         local tree = ReadTree(group)
-        if not tree then return false end
+        if not tree or (UnitLevel("player") or 0) < FIRST_POINT_LEVEL and T.Extra(tree) == 0 then return false end
         local b = GetActiveBuild(group)
         if not b then
             card:Text(L["Pick a talent build with |cffffffff/sgjt|r to get next-talent reminders and highlights."])
@@ -2684,7 +2696,7 @@ local function HomeCard(card)
         else
             local nxt = st.upcoming[1]
             if nxt then
-                card:Text(string.format(L["Next: %s at level %d"], "|cff00ff00" .. TalentLabel(nxt, tree) .. "|r", view.levelOf(nxt.index)))
+                card:Text(string.format(L["Next: %s at level %d"], "|cff00ff00" .. TalentLabel(nxt, tree) .. "|r", view.levelOf(nxt.index, T.Extra(tree))))
             end
             if st.unspent > 0 then
                 card:Text(string.format(st.unspent == 1 and L["%d point to spend"] or L["%d points to spend"], st.unspent), { 0.3, 1, 0.3 })
@@ -2777,7 +2789,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
                 MarkTreeDirty()
                 CheckOffBuild()
                 Remind("login")
-                if not GetActiveBuild() and (UnitLevel("player") or 0) >= FIRST_POINT_LEVEL and #ClassBuilds() > 0 and not charDB.hinted then
+                if not GetActiveBuild() and ((UnitLevel("player") or 0) >= FIRST_POINT_LEVEL or T.Extra(ReadTree()) > 0) and #ClassBuilds() > 0 and not charDB.hinted then
                     charDB.hinted = true
                     Print(L["Pick a talent build with |cffffffff/sgjt|r to get next-talent reminders and highlights."])
                 end

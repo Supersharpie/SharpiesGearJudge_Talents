@@ -1,5 +1,10 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.6.1
+
+### 🐛 Fixes (WoW Forever)
+- **Talented (Legacy perk):** its early talent points count now. Flex Points, talent tooltips and the level shown for each talent follow the points you have, so a level 12 with 5/5 Talented sees a number for Mental Dexterity instead of "Measured from level 15+".
+
 ## 🚀 v1.6.0
 
 ### ✨ New (WoW Forever)
