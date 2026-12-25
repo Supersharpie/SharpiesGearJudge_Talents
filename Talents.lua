@@ -1008,12 +1008,37 @@ local function CreatePanel()
     panel.tryOwn = try
 end
 
+-- The window the panel docks beside (nil: it stands on its own).
+local function PanelHost()
+    local own = OwnWindow()
+    if own then return own.Frame() end
+    local dayPage, book = DaylightPage()
+    if dayPage then return book.Window.frame end
+    local psf = _G.PlayerSpellsFrame
+    if psf and psf:IsShown() and GameWindowLive(psf) then return psf end
+end
+-- The host's scale against the screen's: the panel takes it, text and all, so it grows and shrinks with a
+-- talent window scaled by BlizzMove or the like (Discord 12-22), as the Wish List does at the Auction House.
+local function HostScale(host)
+    local hs, us = host and host.GetEffectiveScale and host:GetEffectiveScale(), UIParent:GetEffectiveScale()
+    if not (type(hs) == "number" and type(us) == "number" and hs > 0 and us > 0) then return 1 end
+    return hs / us
+end
+
 local function AnchorPanel()
     if panel.userMoved then return end
     local psf = _G.PlayerSpellsFrame
     local dayPage, book = DaylightPage()
     local own = OwnWindow()
-    panel:SetScale(own and own.scale or 1)
+    panel.hostScale = HostScale(PanelHost())
+    panel:SetScale(panel.hostScale)
+    -- No event says a window was scaled: while the panel is up, look twice a second.
+    if not panel.scaleWatch and C_Timer and C_Timer.NewTicker then
+        panel.scaleWatch = C_Timer.NewTicker(0.5, function()
+            if not panel:IsShown() then panel.scaleWatch:Cancel(); panel.scaleWatch = nil; return end
+            if not panel.userMoved and math.abs(HostScale(PanelHost()) - (panel.hostScale or 1)) > 0.001 then AnchorPanel() end
+        end)
+    end
     panel:ClearAllPoints()
     if own then
         panel:SetPoint("TOPLEFT", own.Frame(), "TOPRIGHT", -1, 0)

@@ -361,8 +361,13 @@ function W.Fill()
     -- the window and the panel beside it must fit the screen together
     local need = frame:GetWidth() + K.PanelW + 20
     local room, tall = UIParent:GetWidth() or need, UIParent:GetHeight() or 768
-    W.scale = math.min(1, room / need, tall / (frame:GetHeight() + 20))
+    W.fitMax = math.min(room / need, tall / (frame:GetHeight() + 20))
+    W.scale = math.min(W.userScale or 1, W.fitMax)
+    local old, l, t = frame:GetScale(), frame:GetLeft(), frame:GetTop()
     frame:SetScale(W.scale)
+    if frame:IsShown() and l and t and math.abs(W.scale - old) > 0.001 then  -- less room now: shrink about the top-left corner
+        frame:ClearAllPoints(); frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l * old / W.scale, t * old / W.scale)
+    end
 end
 
 -- The end of every refresh: the panel and the marks are drawn by now.
@@ -394,7 +399,10 @@ function W.Buttons:GetTalentButtonByNodeID(id) return W.tiles[id] end
 local function Place()
     local s = K.DB().ownWindowSpot
     frame:ClearAllPoints()
-    if type(s) == "table" and s[1] then frame:SetPoint(s[1], UIParent, s[2], s[3], s[4])
+    if type(s) == "table" and s[1] then
+        -- offsets are in the scale the spot was saved at (older spots: the current one), so the window stays on its spot
+        local k = (type(s[5]) == "number" and s[5] > 0) and s[5] / (frame:GetScale() or 1) or 1
+        frame:SetPoint(s[1], UIParent, s[2], (s[3] or 0) * k, (s[4] or 0) * k)
     else
         local usual = K.Usual()  -- swapping: where the usual window stands
         local x, y = usual and usual:GetLeft(), usual and usual:GetTop()
@@ -456,7 +464,7 @@ local function Create()
     frame:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing(); W.dragging = nil; W.PlaceSwap()
         local p, _, rel, x, y = self:GetPoint()
-        K.DB().ownWindowSpot = { p, rel, x, y }
+        K.DB().ownWindowSpot = { p, rel, x, y, self:GetScale() }
     end)
     frame:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
     frame:SetBackdropColor(th.Window[1], th.Window[2], th.Window[3], 0.97)
@@ -515,6 +523,24 @@ local function Create()
     frame.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     frame.empty:SetPoint("CENTER"); frame.empty:SetText(L["Talents could not be read yet."]); frame.empty:Hide()
     frame.trees = {}
+    -- The mouse wheel scales the window (0.6-1.4, as far as the screen has room with the panel), like Gear Judge's
+    -- window; the top-left corner stays put and the panel follows. Not saved: each session starts at 1 (Discord 12-22).
+    frame:EnableMouseWheel(true)
+    frame:SetScript("OnMouseWheel", function(self, delta)
+        if W.dragging then return end
+        local old, l, t = self:GetScale(), self:GetLeft(), self:GetTop()
+        local cap = math.min(1.4, W.fitMax or 1)
+        local s = math.max(math.min(0.6, cap), math.min(cap, old + (delta > 0 and 0.05 or -0.05)))
+        if math.abs(s - old) < 0.001 then return end
+        W.userScale, W.scale = s, s
+        self:SetScale(s)
+        if l and t then
+            self:ClearAllPoints()
+            self:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l * old / s, t * old / s)
+            K.DB().ownWindowSpot = { "TOPLEFT", "BOTTOMLEFT", l * old / s, t * old / s, s }  -- 5th: the scale those numbers are in
+        end
+        K.Changed()
+    end)
     frame:SetScript("OnShow", K.Changed)
     frame:SetScript("OnHide", function() W.dragging = nil; W.PlaceSwap(); K.Changed() end)
     table.insert(UISpecialFrames, NAME)  -- Escape closes it

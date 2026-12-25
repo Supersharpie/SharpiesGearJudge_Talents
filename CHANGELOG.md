@@ -1,5 +1,19 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.6.2
+
+### 🔧 Mage builds (WoW Forever, December 22 changes)
+- **Frost: AoE Leveling:** new talent order without Improved Frostbolt, since Arcane Missiles are the better single-target spell early on. About 2% faster to 60 in quest gear in our model.
+- **Frost: AoE PvP Leveling:** new talent order, now 43 Frost / 5 Fire / 3 Arcane. About 3% faster in quest gear.
+- **Arcane: Raid:** 31 Arcane / 17 Fire / 3 Frost with Accelerant. About 2% more damage.
+- **Fire: Solo Leveling:** new talent order that finishes Fire first and takes the Frost points from 43, since Ice Lance and Fire Blast share a cooldown. About 3% faster to 60 in quest gear.
+- **Fire: PvP Leveling:** same idea, now 31 Fire / 20 Frost with Ice Block as the last point and no Impact. About 3% faster in quest gear.
+- "% slower to 60" is measured again for the Mage solo builds: Frost 53%, Arcane 54%, Fire 77%. The other Mage leveling build numbers and Flex Points are measured again too.
+
+### 🐛 Fixes (WoW Forever)
+- **Build panel size:** the panel beside the talent window now grows and shrinks with it, text and all, when you scale the talent window with BlizzMove or a similar addon.
+- **Gear Judge's talent window:** scroll the mouse wheel over it to make it bigger or smaller; the build panel follows. Like Gear Judge's main window, it starts at normal size each session.
+
 ## 🚀 v1.6.1
 
 ### 🐛 Fixes (WoW Forever)
