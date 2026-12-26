@@ -232,7 +232,7 @@ local function PaintFlex(group)
     for _, t in pairs(W.tiles) do
         local name, staged = K.FlexName(t.talent), t.talent.staged
         local c = name and plan.costs[name]
-        if c and c <= K.FlexMax then
+        if c and c <= K.FlexMax and not plan.needed[name] then  -- a talent another one needs full can't give a point
             any = true
             if not staged then t:SetBackdropBorderColor(0.35, 0.95, 0.35, 1) end
             t.cost:SetText(K.FlexLoss(c)); t.cost:Show(); t.costBg:Show()

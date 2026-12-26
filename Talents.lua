@@ -583,11 +583,32 @@ end
 local FLEX_SHOWN = 3
 local FLEX_MAX = 2      -- the panel calls a point flexible up to this % lost
 local flexByID = {}  -- class -> spellID -> English name
+local FlexNeeded  -- below
 
 -- The build's points at the player's level: { ranks, costs, total, class } or nil when there are no numbers
 -- (PvP and level-60 builds, the part after a respec, a level our model doesn't cover).
 -- costs[name] = % lost without one point; false = not measured (at this level or at all).
 -- from[name] = the level its numbers start at, when that is still to come.
+-- needed[name] = the talents that need this one full: its points can't move, whatever one of them is worth.
+-- worth[name] = { level, % } for the build's talents: what a point is worth when the build takes it (or now, if that is
+-- past), at the first level our model has a number for it. For talents not learned yet.
+local function FlexWorth(view, data, lvl, extra)
+    local out = {}
+    for i, name in ipairs(view.points) do
+        local c = data[name]
+        if c and not out[name] then
+            local at = math.max(view.levelOf(i), lvl)
+            for j = 2, #c do
+                local start = c[1] + 5 * (j - 2)
+                if c[j] and (start + 4 >= at or start == 60) then
+                    out[name] = { math.max(start, at) - extra, c[j] }
+                    break
+                end
+            end
+        end
+    end
+    return out
+end
 local function FlexFrom(c, lvl, extra)
     for i = 2, #c do
         if c[i] then local start = c[1] + 5 * (i - 2); return start > lvl and start - extra or nil end
@@ -615,6 +636,8 @@ function T.FlexPlan(view, tree)
         end
         plan.costs[name] = c
     end
+    plan.needed = FlexNeeded(plan)
+    plan.worth = FlexWorth(view, data, lvl, T.Extra(tree))
     return any and plan or nil
 end
 
@@ -626,7 +649,7 @@ function T.FlexReal(view, tree)
     local base = T.FlexPlan(view, tree)
     if not (base and tree) then return nil end
     local data, lvl, any = T.Flex[view.id], PointLevel(tree), false
-    local plan = { ranks = {}, costs = {}, total = base.total, from = {}, class = base.class }
+    local plan = { ranks = {}, costs = {}, total = base.total, from = {}, worth = base.worth, class = base.class }
     for key, info in pairs(tree) do
         local name = (info.rank or 0) > 0 and FlexName(key, info, plan.class)
         if name then
@@ -642,28 +665,13 @@ function T.FlexReal(view, tree)
             plan.costs[name] = c or false
         end
     end
+    plan.needed = FlexNeeded(plan)
     return any and plan or nil
 end
 
--- Can this set of points be learned? Each tier needs 5 points per tier above it in its tree, and a talent's
--- prerequisites must be learnable first, at full rank.
-local function FlexLegal(ranks, class)
+-- The talents in this set whose prerequisites can't be learned first, at full rank: { [name] = rank }, empty when all can.
+local function FlexStuck(ranks, class)
     local info, needs = T.FlexTalents[class], T.FlexNeeds and T.FlexNeeds[class] or {}
-    local spent = {}
-    for name, r in pairs(ranks) do
-        local t = info[name]
-        if not t or r > t[3] then return false end
-        local key = t[1] * 100 + t[2]
-        spent[key] = (spent[key] or 0) + r
-    end
-    for name, r in pairs(ranks) do
-        local t = info[name]
-        if r > 0 then
-            local above = 0
-            for tier = 1, t[2] - 1 do above = above + (spent[t[1] * 100 + tier] or 0) end
-            if above < 5 * (t[2] - 1) then return false end
-        end
-    end
     local got, left, more = {}, {}, true
     for name, r in pairs(ranks) do if r > 0 then left[name] = r end end
     local function Full(n) return (got[n] or 0) >= info[n][3] end
@@ -683,7 +691,55 @@ local function FlexLegal(ranks, class)
             end
         end
     end
-    return next(left) == nil
+    return left
+end
+
+-- Which points hold up a talent the player has or the build takes later: { [name] = { talents that need it full } }.
+function FlexNeeded(plan)
+    local needs, out, all = T.FlexNeeds and T.FlexNeeds[plan.class] or {}, {}, {}
+    for name, r in pairs(plan.total) do all[name] = r end
+    for name, r in pairs(plan.ranks) do all[name] = math.max(r, all[name] or 0) end
+    local before = FlexStuck(all, plan.class)
+    for dep, need in pairs(needs) do
+        if all[dep] and not before[dep] then
+            for _, list in ipairs({ need.all, need.any }) do
+                for _, name in ipairs(list) do
+                    if all[name] then
+                        all[name] = all[name] - 1
+                        if FlexStuck(all, plan.class)[dep] then
+                            out[name] = out[name] or {}
+                            table.insert(out[name], dep)
+                        end
+                        all[name] = all[name] + 1
+                    end
+                end
+            end
+        end
+    end
+    for _, list in pairs(out) do table.sort(list) end
+    return out
+end
+
+-- Can this set of points be learned? Each tier needs 5 points per tier above it in its tree, and a talent's
+-- prerequisites must be learnable first, at full rank.
+local function FlexLegal(ranks, class)
+    local info = T.FlexTalents[class]
+    local spent = {}
+    for name, r in pairs(ranks) do
+        local t = info[name]
+        if not t or r > t[3] then return false end
+        local key = t[1] * 100 + t[2]
+        spent[key] = (spent[key] or 0) + r
+    end
+    for name, r in pairs(ranks) do
+        local t = info[name]
+        if r > 0 then
+            local above = 0
+            for tier = 1, t[2] - 1 do above = above + (spent[t[1] * 100 + tier] or 0) end
+            if above < 5 * (t[2] - 1) then return false end
+        end
+    end
+    return next(FlexStuck(ranks, class)) == nil
 end
 -- The points that can come out of the plan, cheapest first: { { name, cost } ... }, and the names of those not measured.
 -- target: the talent the point goes into (nil: anywhere; the rest of the build must stand without it).
@@ -692,7 +748,7 @@ function T.FlexDonors(plan, target)
     local info = T.FlexTalents[plan.class]
     if target and not (info[target] and (plan.ranks[target] or 0) < info[target][3]) then return list, unknown end
     for name, r in pairs(plan.ranks) do
-        if name ~= target then
+        if name ~= target and not plan.needed[name] then
             local try = {}
             for k, v in pairs(plan.ranks) do try[k] = v end
             try[name] = r - 1
@@ -734,7 +790,17 @@ end
 function T.FlexLines(plan, name)
     local rows = {}
     local have = plan.ranks[name] or 0
-    if have > 0 and (plan.costs[name] ~= nil or plan.from[name]) then
+    local needed = plan.needed[name]
+    if needed then
+        local names = {}
+        for i, n in ipairs(needed) do names[i] = L[n] end
+        needed = table.concat(names, ", ")
+    end
+    local worth = have == 0 and plan.worth[name]
+    if worth then table.insert(rows, { string.format(L["From level %d, a point here is worth about %s to your build."], worth[1], FlexCost(worth[2])) }) end
+    if needed then
+        table.insert(rows, { string.format(have > 0 and L["Keep every point here: needed for %s."] or L["Needed for %s."], needed) })
+    elseif have > 0 and (plan.costs[name] ~= nil or plan.from[name]) then
         local c = plan.costs[name]
         table.insert(rows, { c and c <= FREE and L["Not part of your build: free to move."] or c and string.format(L["One point less here costs your build about %s."], FlexCost(c))
             or plan.from[name] and string.format(L["Measured from level %d+."], plan.from[name])

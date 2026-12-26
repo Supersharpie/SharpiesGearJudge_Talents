@@ -1,5 +1,13 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.6.3
+
+### ✨ New (WoW Forever)
+- **What future talents are worth:** hover a talent your build takes later to see about what a point in it is worth, and from which level. If another talent in your build needs it, it says that too.
+
+### 🐛 Fixes (WoW Forever)
+- **Flex Points:** a talent another one needs full, like Arcane Concentration for Arcane Meditation, is no longer marked as a cheap point to move while you have that other talent or your build takes it later. Its tooltip now says which talent needs it.
+
 ## 🚀 v1.6.2
 
 ### 🔧 Mage builds (WoW Forever, December 22 changes)
