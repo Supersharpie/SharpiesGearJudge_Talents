@@ -829,6 +829,20 @@ local function BuildRole(group)
     return view.leveling, view.endgame, IsPvPBuild(b)
 end
 
+-- The role each spec group's build last asked for ("" = none), as one string. Empty until the first ApplyGearLink.
+local lastRoles = {}
+-- Stores both groups' roles; true when one differs from its own last role (never on the first call).
+local function RolesChanged()
+    local changed = false
+    for group = 1, 2 do
+        local lev, endg, pvp = BuildRole(group)
+        local role = (lev or endg) and table.concat({ tostring(lev), tostring(endg), pvp and "pvp" or "" }, "|") or ""
+        if lastRoles[group] and lastRoles[group] ~= role then changed = true end
+        lastRoles[group] = role
+    end
+    return changed
+end
+
 local function ApplyGearLink()
     local MSC = GetMSC()
     if not (MSC and MSC.SetTalentBuildRole) then return end
@@ -849,6 +863,9 @@ local function ApplyGearLink()
     else
         MSC.SetTalentBuildRole(nil, nil)
     end
+    -- After the new role is set, so nothing is scored again with the old one. Only on a real change:
+    -- this function also runs after every talent point, and the refresh drops all cached scores.
+    if RolesChanged() and MSC.OnScoringSettingsChanged then MSC.OnScoringSettingsChanged() end
 end
 
 -- =========================================================================
@@ -1174,7 +1191,7 @@ local function RefreshPanelIn()
     end
 
     local view, respecDue = T.ActiveView(b, tree)
-    PanelUI.Header("|cffffd100" .. L[view.name] .. "|r", b)
+    PanelUI.Header("|cffffd100" .. BuildName(view) .. "|r", b)
     local st = T.Evaluate(view, tree)
     if panel.learn then
         -- Learn Next: the points it would stage (the plan checks the same rules as a click: active spec, combat)
@@ -1185,16 +1202,16 @@ local function RefreshPanelIn()
         panel.learn:Show()
     end
     if respecDue then
-        PanelUI.Text(string.format(L["|cff00ff00Time to respec:|r reset your talents at a trainer, then follow |cffffd100%s|r."], L[b.respec.name]))
+        PanelUI.Text(string.format(L["|cff00ff00Time to respec:|r reset your talents at a trainer, then follow |cffffd100%s|r."], BuildName(b.respec)))
     else
         PanelUI.Bar(T.Placed(view, tree), #view.points, (st.unspent > 0)
             and string.format(st.unspent == 1 and L["|cff00ff00%d point to spend|r"] or L["|cff00ff00%d points to spend|r"], st.unspent) or L["No unspent points"])
         if st.complete and b.respec and view == b then
-            PanelUI.Text(string.format(L["|cff00ff00Done until %d.|r Then respec to |cffffd100%s|r."], b.respec.level, L[b.respec.name]))
+            PanelUI.Text(string.format(L["|cff00ff00Done until %d.|r Then respec to |cffffd100%s|r."], b.respec.level, BuildName(b.respec)))
         elseif st.complete then
             PanelUI.Text(L["|cff00ff00Build complete.|r"])
         else
-            if b.respec and view == b then PanelUI.Text(string.format(L["|cff999999Respec at %d to %s.|r"], b.respec.level, L[b.respec.name])) end
+            if b.respec and view == b then PanelUI.Text(string.format(L["|cff999999Respec at %d to %s.|r"], b.respec.level, BuildName(b.respec))) end
             local lvl, shown, unspent = UnitLevel("player") or 0, false, math.max(0, st.unspent)
             local last = (b.respec and view == b) and b.respec.level - 1 or 60
             local first = T.Extra(tree) > 0 and lvl or math.max(lvl, FIRST_POINT_LEVEL - 1)
@@ -1286,7 +1303,7 @@ local function RefreshTalentWindow()
         if ok then button = btn end
     end
     if button and button:IsVisible() then ShowGlowOn(button) else HideGlow() end
-    if st then ShowBadges(tf, st, tree, view) else HideBadges() end
+    if st then InGroup(vg, ShowBadges, tf, st, tree, view) else HideBadges() end
     if own then own.Refreshed() end
 end
 
@@ -1376,16 +1393,16 @@ local function Remind(reason)
     if not tree then return end
     local view, respecDue = T.ActiveView(b, tree)
     if respecDue then
-        Print(string.format(L["Level %d: time to respec. Reset your talents at a trainer, then follow |cffffd100%s|r."], b.respec.level, L[b.respec.name]))
+        Print(string.format(L["Level %d: time to respec. Reset your talents at a trainer, then follow |cffffd100%s|r."], b.respec.level, BuildName(b.respec)))
         if reason == "level" and UIErrorsFrame then
-            UIErrorsFrame:AddMessage(string.format(L["SGJ: time to respec to %s"], L[b.respec.name]), 0.3, 1, 0.3)
+            UIErrorsFrame:AddMessage(string.format(L["SGJ: time to respec to %s"], BuildName(b.respec)), 0.3, 1, 0.3)
         end
         return
     end
     local st = T.Evaluate(view, tree)
     if st.complete or st.unspent <= 0 or not st.nextName then return end
     local nextEntry = st.upcoming[1] or { name = st.nextName, rank = st.nextRank }
-    local msg = string.format(L["Next talent: |cff00ff00%s|r  (%s)"], TalentLabel(nextEntry, tree), L[view.name])
+    local msg = string.format(L["Next talent: |cff00ff00%s|r  (%s)"], TalentLabel(nextEntry, tree), BuildName(view))
     if reason == "level" or reason == "login" or reason == "spec" then
         local now = GetTime and GetTime() or 0
         if msg == lastAutoMsg and now - lastAutoTime < 15 then return end
@@ -1407,7 +1424,7 @@ local function CheckOffBuild()
     local st = T.Evaluate(view, tree)
     local key = FormatOff(st.off)
     if key ~= "" and key ~= lastOffKey and lastOffKey ~= nil then
-        Print(string.format(L["|cffff6060Off-build:|r %s is not part of %s."], key, L[view.name]))
+        Print(string.format(L["|cffff6060Off-build:|r %s is not part of %s."], key, BuildName(view)))
     end
     lastOffKey = key
 end
@@ -1425,7 +1442,7 @@ function T.SetBuild(id, group)
     Builds()[group] = id
     ApplyGearLink()
     if HasDualSpec() then
-        if id then Print(string.format(L["Build for your %s spec set to |cffffd100%s|r."], SpecName(group), L[T.Builds[id].name]))
+        if id then Print(string.format(L["Build for your %s spec set to |cffffd100%s|r."], SpecName(group), BuildName(T.Builds[id])))
         else Print(string.format(L["Build cleared for your %s spec."], SpecName(group))) end
         if group ~= ActiveGroup() then QueueRefresh(); return end
         lastOffKey = nil
@@ -1435,7 +1452,7 @@ function T.SetBuild(id, group)
     end
     lastOffKey = nil
     if id then
-        Print(string.format(L["Build set to |cffffd100%s|r."], L[T.Builds[id].name]))
+        Print(string.format(L["Build set to |cffffd100%s|r."], BuildName(T.Builds[id])))
         CheckOffBuild()
         if lastOffKey and lastOffKey ~= "" then
             Print(string.format(L["|cffff6060Already off-build:|r %s."], lastOffKey))
@@ -1480,7 +1497,6 @@ end
 
 local function ShowStandalone()
     if not panel then CreatePanel() end
-    db.showPanel = true
     panel.standalone = true
     AnchorPanel()
     RefreshPanel()
@@ -1529,7 +1545,7 @@ SlashCmdList["SGJTALENTS"] = function(msg)
         if respecDue then Remind("next") return end
         local st = T.Evaluate(view, tree)
         if st.complete and view.respec and view == GetActiveBuild() then
-            Print(string.format(L["Done until %d. Then respec to |cffffd100%s|r."], view.respec.level, L[view.respec.name])) return
+            Print(string.format(L["Done until %d. Then respec to |cffffd100%s|r."], view.respec.level, BuildName(view.respec))) return
         end
         if st.complete then Print(L["Build complete."]) return end
         Print(string.format(L["Next talent: |cff00ff00%s|r (on track %d/%d, %d unspent)"],
@@ -1873,7 +1889,7 @@ local function UpdatePageIn()
     if IsPvPBuild(b) then table.insert(info, L["PvP weights at every level: Stamina, armor and burst count for more, and hit stops at the player-vs-player caps."]) end
     if b.respec then
         table.insert(info, string.format(L["|cffffd100Respec at %d:|r %s (weights: %s, then %s at 60)."],
-            b.respec.level, L[b.respec.name], ProfileLabel(b.respec.leveling), ProfileLabel(b.respec.endgame)))
+            b.respec.level, BuildName(b.respec), ProfileLabel(b.respec.leveling), ProfileLabel(b.respec.endgame)))
     end
     page.info:SetText(table.concat(info, "\n"))
 
@@ -1888,9 +1904,9 @@ local function UpdatePageIn()
         P.fill:SetWidth(math.max(0.01, (P.bar:GetWidth() or 200) * (n > 0 and placed / n or 0)))
         local lines = {}
         if respecDue then
-            table.insert(lines, string.format(L["|cff00ff00Time to respec:|r reset your talents at a trainer, then follow %s."], L[b.respec.name]))
+            table.insert(lines, string.format(L["|cff00ff00Time to respec:|r reset your talents at a trainer, then follow %s."], BuildName(b.respec)))
         elseif st.complete and b.respec and view == b then
-            table.insert(lines, string.format(L["|cff00ff00Done until %d.|r Then respec to %s."], b.respec.level, L[b.respec.name]))
+            table.insert(lines, string.format(L["|cff00ff00Done until %d.|r Then respec to %s."], b.respec.level, BuildName(b.respec)))
         elseif st.complete then
             table.insert(lines, L["|cff00ff00Build complete.|r"])
         else
@@ -2779,9 +2795,9 @@ local function HomeCard(card)
             card:Line(BuildName(b), string.format(L["%d / %d"], placed, #view.points))
         end
         if respecDue then
-            card:Text(string.format(L["|cff00ff00Time to respec:|r reset your talents at a trainer, then follow %s."], L[b.respec.name]))
+            card:Text(string.format(L["|cff00ff00Time to respec:|r reset your talents at a trainer, then follow %s."], BuildName(b.respec)))
         elseif st.complete and b.respec and view == b then
-            card:Text(string.format(L["|cff00ff00Done until %d.|r Then respec to %s."], b.respec.level, L[b.respec.name]))
+            card:Text(string.format(L["|cff00ff00Done until %d.|r Then respec to %s."], b.respec.level, BuildName(b.respec)))
         elseif st.complete then
             card:Text(L["|cff00ff00Build complete.|r"])
         else

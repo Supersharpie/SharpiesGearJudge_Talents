@@ -152,7 +152,7 @@ You can also do all of this from the **Talent Builds** page in the Gear Judge wi
 ## Good to know
 
 - **Works in every WoW Forever language.** Build names, notes and talent names are translated into German, Spanish (Spain and Latin America), French, Brazilian Portuguese, Russian, Korean and Traditional Chinese, and talent names match what your game client shows.
-- **Builds plan one point per level from 10.** If your character gets talent points earlier (such as from WoW Forever's Legacy Talented perk), keep following the build's order: you'll just reach each step sooner than the level shown.
+- **Builds plan one point per level from 10.** If your character gets talent points earlier (such as from WoW Forever's Legacy Talented perk), keep following the build's order: the levels shown in game already count those extra points.
 - **Your choices stay yours.** If you spend points outside the build, the plugin lists them and keeps guiding you through the rest.
 
 ---

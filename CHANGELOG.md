@@ -1,5 +1,13 @@
 # Sharpie's Gear Judge [Talents] - Version History
 
+## 🚀 v1.6.4
+
+### 🐛 Fixes (WoW Forever)
+- **Dual spec:** talent levels and Flex Points costs are now right when you look at your other spec.
+- **Gear scores:** they now update right away when you change your build, also for your other spec.
+- **`/sgjt`:** opening the panel no longer turns **Panel beside the talent window** back on.
+- **Korean:** Paladin Protection builds now use the Paladin name for Protection.
+
 ## 🚀 v1.6.3
 
 ### ✨ New (WoW Forever)
